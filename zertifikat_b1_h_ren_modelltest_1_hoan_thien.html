@@ -1,0 +1,2678 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Zertifikat B1 Hören – Modelltest 1 (Interactive Studio & AI Coach)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            lavender: {
+              50: '#f5f3ff',
+              100: '#ede9fe',
+              200: '#ddd6fe',
+              300: '#c4b5fd',
+              400: '#a78bfa',
+              500: '#8b5cf6',
+              600: '#7c3aed',
+              700: '#6d28d9',
+              800: '#5b21b6',
+              900: '#4c1d95',
+              950: '#2e1065'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+    body { font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif; }
+    .scrollbar-thin::-webkit-scrollbar { width: 6px; height: 6px; }
+    .scrollbar-thin::-webkit-scrollbar-thumb { background: #c4b5fd; border-radius: 9999px; }
+    mark.kw { background-color: #fef08a; color: #312e81; padding: 0 4px; border-radius: 4px; font-weight: 700; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none max-w-sm"></div>
+
+  <!-- Top Header -->
+  <header class="bg-gradient-to-r from-indigo-950 via-indigo-900 to-lavender-900 text-white shadow-lg sticky top-0 z-40">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-2xl bg-amber-400 text-indigo-950 font-black flex items-center justify-center text-lg shadow">B1</div>
+        <div>
+          <h1 class="font-extrabold text-sm sm:text-base tracking-tight">Zertifikat B1 Hören • Modelltest 1</h1>
+          <p class="text-[11px] text-lavender-200">Audio Google Drive • Chẩn đoán lỗi nghe • Chép Transcript • AI Coach</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- Role Switcher -->
+        <div class="bg-white/10 p-1 rounded-xl flex items-center text-xs font-bold">
+          <button id="role-btn-student" onclick="setRole('student')" class="px-2.5 py-1 rounded-lg transition">👨‍🎓 Học viên</button>
+          <button id="role-btn-teacher" onclick="setRole('teacher')" class="px-2.5 py-1 rounded-lg transition">👩‍🏫 Giáo viên</button>
+        </div>
+
+        <!-- Student Name & Score -->
+        <input id="student-name-input" type="text" placeholder="Tên học viên..." onchange="updateStudentName(this.value)"
+          class="bg-white/10 border border-white/20 text-white placeholder-lavender-200 rounded-xl px-2.5 py-1.5 text-xs font-semibold w-28 sm:w-36 focus:outline-none focus:bg-white/20" />
+
+        <div id="header-score-pill" class="px-3 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-xs font-extrabold">
+          Điểm: 0/30
+        </div>
+
+        <button onclick="openSettingsModal()" class="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold transition" title="Cài đặt Audio & Gemini AI Key">
+          ⚙️ Cài đặt
+        </button>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="max-w-7xl mx-auto px-4 pb-2 flex flex-wrap items-center justify-between gap-2">
+      <nav class="flex flex-wrap gap-1.5">
+        <button id="tab-btn-exam" onclick="switchTab('exam')" class="px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition">📝 Làm đề & Sửa suy luận</button>
+        <button id="tab-btn-dictation" onclick="switchTab('dictation')" class="px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition">✍️ Chép Transcript <span id="badge-dictation" class="ml-1 px-1.5 py-0.2 rounded-full bg-white/20 text-[10px]">0/30</span></button>
+        <button id="tab-btn-vocab" onclick="switchTab('vocab')" class="px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition">📚 Từ vựng & Đặt câu AI <span id="badge-sentences" class="ml-1 px-1.5 py-0.2 rounded-full bg-white/20 text-[10px]">0</span></button>
+        <button id="tab-btn-teacher" onclick="switchTab('teacher')" class="px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition">📊 Quản lý & Xuất bài</button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Sticky Audio Bar -->
+  <div class="bg-white border-b border-lavender-200 shadow-sm sticky top-[96px] sm:top-[100px] z-30">
+    <div class="max-w-7xl mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2 flex-1 min-w-[260px]">
+        <span id="audio-teil-badge" class="px-2.5 py-1 rounded-lg bg-indigo-950 text-white text-xs font-extrabold shrink-0">Teil 1</span>
+        <audio id="main-audio" controls class="h-9 w-full max-w-md" preload="metadata"></audio>
+        <span id="audio-status-msg" class="text-[11px] font-semibold text-slate-500 hidden sm:inline"></span>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-1.5">
+        <span class="text-[11px] font-bold text-slate-500 mr-1">Tốc độ:</span>
+        <button onclick="setAudioSpeed(0.75)" data-speed="0.75" class="speed-btn px-2 py-1 rounded-lg text-[11px] font-bold border border-slate-200 hover:bg-indigo-50">0.75x</button>
+        <button onclick="setAudioSpeed(0.8)" data-speed="0.8" class="speed-btn px-2 py-1 rounded-lg text-[11px] font-bold border border-slate-200 hover:bg-indigo-50">0.8x</button>
+        <button onclick="setAudioSpeed(1.0)" data-speed="1.0" class="speed-btn px-2 py-1 rounded-lg text-[11px] font-bold border border-slate-200 hover:bg-indigo-50">1.0x</button>
+        <button onclick="setAudioSpeed(1.15)" data-speed="1.15" class="speed-btn px-2 py-1 rounded-lg text-[11px] font-bold border border-slate-200 hover:bg-indigo-50">1.15x</button>
+
+        <div class="h-5 w-px bg-slate-200 mx-1"></div>
+
+        <button id="btn-loop-a" onclick="setLoopPoint('A')" class="px-2 py-1 rounded-lg text-[11px] font-bold border border-lavender-200 bg-lavender-50 text-lavender-900 hover:bg-lavender-100">A: --</button>
+        <button id="btn-loop-b" onclick="setLoopPoint('B')" class="px-2 py-1 rounded-lg text-[11px] font-bold border border-lavender-200 bg-lavender-50 text-lavender-900 hover:bg-lavender-100">B: --</button>
+        <button onclick="clearLoop()" class="px-2 py-1 rounded-lg text-[11px] font-bold text-slate-500 hover:text-rose-600" title="Tắt lặp A-B">✕</button>
+
+        <button onclick="openSettingsModal()" class="ml-1 px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 text-[11px] font-extrabold transition">🔗 Link Drive / MP3</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <main class="max-w-7xl mx-auto w-full px-4 py-6 flex-1 space-y-6">
+
+    <!-- ==================== TAB 1: EXAM & DEDUCTION ==================== -->
+    <section id="tab-exam" class="space-y-5">
+      <!-- Teil Selector & Mode Controls -->
+      <div class="bg-white rounded-3xl p-4 shadow-sm border border-lavender-200 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button onclick="selectTeil(1)" id="teil-btn-1" class="px-3.5 py-2 rounded-xl text-xs font-extrabold transition">Teil 1 (Câu 1–10)</button>
+          <button onclick="selectTeil(2)" id="teil-btn-2" class="px-3.5 py-2 rounded-xl text-xs font-extrabold transition">Teil 2 (Câu 11–15)</button>
+          <button onclick="selectTeil(3)" id="teil-btn-3" class="px-3.5 py-2 rounded-xl text-xs font-extrabold transition">Teil 3 (Câu 16–22)</button>
+          <button onclick="selectTeil(4)" id="teil-btn-4" class="px-3.5 py-2 rounded-xl text-xs font-extrabold transition">Teil 4 (Câu 23–30)</button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- Mode Switch -->
+          <div class="bg-indigo-50 p-1 rounded-xl border border-indigo-200 flex items-center gap-1">
+            <button id="mode-btn-standard" onclick="setExamViewMode('standard')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white transition">📝 Làm bài chuẩn</button>
+            <button id="mode-btn-deduction" onclick="setExamViewMode('deduction')" class="px-3 py-1.5 rounded-lg text-xs font-bold text-indigo-800 hover:bg-white transition">🧠 Sửa suy luận & Chẩn đoán</button>
+          </div>
+
+          <!-- Filter -->
+          <select id="question-filter-select" onchange="setQuestionFilter(this.value)" class="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-bold bg-white">
+            <option value="all">Hiện tất cả câu</option>
+            <option value="wrong">Chỉ câu làm sai</option>
+            <option value="flagged">Chỉ câu đánh dấu ⭐</option>
+          </select>
+
+          <button onclick="toggleAnswers()" id="btn-toggle-answers" class="px-3 py-1.5 rounded-xl border border-emerald-300 bg-emerald-50 text-emerald-800 text-xs font-bold hover:bg-emerald-100 transition">👁️ Đáp án</button>
+          <button onclick="toggleTranscript()" id="btn-toggle-transcript" class="px-3 py-1.5 rounded-xl border border-lavender-300 bg-lavender-50 text-lavender-900 text-xs font-bold hover:bg-lavender-100 transition">📄 Transcript</button>
+          <button onclick="submitExam()" class="px-4 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-sm transition">✅ Nộp & Chấm điểm</button>
+        </div>
+      </div>
+
+      <!-- Teil Instruction Banner & Navigator -->
+      <div class="bg-white rounded-3xl p-4 shadow-sm border border-lavender-200 space-y-3">
+        <div id="teil-instruction" class="text-xs sm:text-sm text-indigo-950 font-medium"></div>
+        <div id="question-navigator" class="flex flex-wrap gap-1.5"></div>
+      </div>
+
+      <!-- Beispiel Box (only visible in Teil 1 & Teil 4) -->
+      <div id="beispiel-box" class="hidden"></div>
+
+      <!-- Deduction Dashboard -->
+      <div id="deduction-dashboard" class="hidden"></div>
+
+      <!-- Questions List -->
+      <div id="questions-container" class="space-y-4"></div>
+    </section>
+
+    <!-- ==================== TAB 2: DICTATION (CHÉP TRANSCRIPT) ==================== -->
+    <section id="tab-dictation" class="hidden space-y-5">
+      <div class="bg-white rounded-3xl p-5 shadow-sm border border-lavender-200 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="font-extrabold text-lg text-indigo-950">✍️ Luyện chép Transcript & Bắt từ khóa</h2>
+            <p class="text-xs text-slate-500">Chọn câu bất kỳ (1–30), nghe chậm 0.8x và điền chính xác những từ còn thiếu hoặc chép toàn bộ đoạn.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="dictation-q-select" onchange="selectDictationQ(Number(this.value))" class="px-3 py-2 rounded-xl border border-indigo-200 text-xs font-bold bg-indigo-50 text-indigo-950"></select>
+            <div class="bg-slate-100 p-1 rounded-xl flex items-center text-xs font-bold">
+              <button id="dict-mode-gaps" onclick="setDictationMode('gaps')" class="px-3 py-1 rounded-lg transition">Điền từ khóa</button>
+              <button id="dict-mode-full" onclick="setDictationMode('full')" class="px-3 py-1 rounded-lg transition">Chép cả đoạn</button>
+            </div>
+          </div>
+        </div>
+        <div id="dictation-workspace"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: VOCAB & AI SENTENCES ==================== -->
+    <section id="tab-vocab" class="hidden space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <!-- Vocab & Redemittel List + Quick Quiz -->
+        <div class="bg-white rounded-3xl p-5 shadow-sm border border-lavender-200 space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="font-extrabold text-base sm:text-lg text-indigo-950">📚 Từ vựng & Bẫy Paraphrase trọng tâm</h2>
+              <p class="text-xs text-slate-500">Các cặp từ đồng nghĩa hay ra thi trong Modelltest 1</p>
+            </div>
+            <button onclick="startVocabQuiz()" class="px-3 py-1.5 rounded-xl bg-lavender-600 hover:bg-lavender-700 text-white text-xs font-bold transition">🎯 Quiz nhanh</button>
+          </div>
+          <div id="vocab-quiz-box" class="hidden bg-indigo-50 border border-indigo-200 rounded-2xl p-4 space-y-3"></div>
+          <div id="vocab-list-container" class="space-y-2 max-h-[520px] overflow-y-auto scrollbar-thin pr-1"></div>
+        </div>
+
+        <!-- Sentence Practice with AI -->
+        <div class="bg-white rounded-3xl p-5 shadow-sm border border-lavender-200 space-y-4">
+          <div>
+            <h2 class="font-extrabold text-base sm:text-lg text-indigo-950">🤖 Luyện đặt câu với Redemittel (AI Chấm bài)</h2>
+            <p class="text-xs text-slate-500">Chọn một cụm từ hoặc tự nhập câu tiếng Đức trình độ A2/B1 để AI sửa lỗi ngữ pháp & từ vựng.</p>
+          </div>
+
+          <div class="space-y-2.5 bg-lavender-50/70 p-4 rounded-2xl border border-lavender-200">
+            <label class="block text-xs font-bold text-indigo-950">Cụm từ / Redemittel muốn dùng:</label>
+            <select id="sentence-phrase-select" class="w-full px-3 py-2 rounded-xl border border-indigo-200 text-xs font-semibold bg-white"></select>
+            <label class="block text-xs font-bold text-indigo-950 mt-2">Câu tiếng Đức của bạn:</label>
+            <textarea id="sentence-user-input" rows="3" placeholder="Ví dụ: Es ist wichtig, die Bevölkerung über Umweltschutz aufzuklären." class="w-full px-3 py-2 rounded-xl border border-indigo-200 text-xs sm:text-sm focus:outline-none focus:border-indigo-600"></textarea>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-[11px] text-slate-500">Mẹo: Gắn Gemini API Key trong ⚙️ Cài đặt để AI chấm chi tiết.</span>
+              <button id="btn-grade-sentence" onclick="gradeUserSentence()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold transition">✨ Chấm câu ngay</button>
+            </div>
+          </div>
+
+          <div class="space-y-2">
+            <h3 class="text-xs font-extrabold uppercase text-slate-500">Nhật ký câu đã luyện (<span id="saved-sentences-count">0</span>)</h3>
+            <div id="saved-sentences-list" class="space-y-2.5 max-h-[340px] overflow-y-auto scrollbar-thin pr-1"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: TEACHER / PROGRESS & EXPORT ==================== -->
+    <section id="tab-teacher" class="hidden space-y-5">
+      <div class="bg-white rounded-3xl p-5 shadow-sm border border-lavender-200 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="font-extrabold text-lg text-indigo-950">📊 Hồ sơ tiến độ & Quản lý lớp học</h2>
+            <p class="text-xs text-slate-500">Tổng hợp điểm nghe, nguyên nhân lỗi sai, tiến độ chép Transcript và xuất/nhập file bài làm.</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="exportProgressJSON()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold transition">⬇️ Xuất file bài làm (.json)</button>
+            <label class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold cursor-pointer transition">
+              ⬆️ Nhập bài học viên (.json)
+              <input type="file" accept=".json" onchange="importProgressJSON(event)" class="hidden" />
+            </label>
+            <button onclick="resetAllProgress()" class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition">🗑️ Xóa dữ liệu máy này</button>
+          </div>
+        </div>
+
+        <div id="teacher-summary-dashboard" class="space-y-4"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Settings Modal (Audio Links + Timestamps + Gemini API Key) -->
+  <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6 shadow-2xl space-y-5">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="font-extrabold text-base sm:text-lg text-indigo-950">⚙️ Cài đặt Audio Google Drive & Gemini AI</h3>
+        <button onclick="closeSettingsModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-rose-100 text-slate-600 hover:text-rose-600 font-bold">✕</button>
+      </div>
+
+      <!-- Audio Links -->
+      <div class="space-y-3">
+        <div class="bg-indigo-50 border border-indigo-200 rounded-2xl p-3 text-xs text-indigo-900 space-y-1">
+          <div class="font-extrabold">🎧 Hướng dẫn gắn Audio (Lưu vĩnh viễn trên trình duyệt):</div>
+          <p>1. <strong>Google Drive:</strong> Chia sẻ file MP3 ở chế độ <em>"Bất kỳ ai có đường liên kết"</em> rồi dán link vào ô bên dưới (hệ thống tự chuyển sang link phát). Nếu Drive chặn phát trực tiếp do giới hạn trình duyệt, hãy chọn file MP3 từ máy ở nút 📁.</p>
+          <p>2. <strong>File MP3 từ máy:</strong> Chọn file trực tiếp từ thư mục trên máy để phát tức thì không cần mạng.</p>
+        </div>
+
+        <div id="audio-settings-rows" class="space-y-2.5"></div>
+      </div>
+
+      <!-- Gemini API Key -->
+      <div class="space-y-2 pt-2 border-t border-slate-100">
+        <label class="block text-xs font-extrabold text-indigo-950">✨ Gemini API Key (Tùy chọn – dùng cho AI chấm câu & Tạo lộ trình nghe)</label>
+        <input id="gemini-key-input" type="password" placeholder="Dán AIza... vào đây (lưu cục bộ trên trình duyệt của bạn)" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:border-indigo-600" />
+        <p class="text-[11px] text-slate-500">Key chỉ lưu trong <code>localStorage</code> trên máy bạn, không gửi đi đâu khác ngoài Google Gemini API.</p>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closeSettingsModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Đóng</button>
+        <button onclick="saveSettingsModal()" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow">💾 Lưu cài đặt</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. EXAM DATA: ZERTIFIKAT B1 HÖREN – MODELLTEST 1 (CHUẨN 100% TÀI LIỆU GỐC)
+    // =========================================================================
+    const TEIL_INFO = {
+      1: {
+        title: 'Teil 1 (Text 1–5 • Câu 1–10)',
+        instruction: 'Sie hören nun fünf kurze Texte. Sie hören jeden Text <strong>zweimal</strong>. Zu jedem Text lösen Sie zwei Aufgaben. Wählen Sie bei jeder Aufgabe die richtige Lösung.',
+        beispielHtml: `
+          <div class="bg-slate-100 border border-slate-300 rounded-2xl p-4 text-xs space-y-2">
+            <div class="font-extrabold text-slate-700 uppercase">Beispiel (Ví dụ mẫu)</div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
+              <div class="bg-white p-2.5 rounded-xl border border-slate-200">
+                <strong>01</strong> Jens treibt Sport. → <span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold">Richtig ✓</span>
+              </div>
+              <div class="bg-white p-2.5 rounded-xl border border-slate-200">
+                <strong>02</strong> Bei welcher Temperatur soll Jens waschen? → <span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold">a) Bei 60° C ✓</span>
+              </div>
+            </div>
+          </div>
+        `
+      },
+      2: {
+        title: 'Teil 2 (Câu 11–15)',
+        instruction: 'Sie hören nun einen Text. Sie hören den Text <strong>einmal</strong>. Dazu lösen Sie fünf Aufgaben. Wählen Sie bei jeder Aufgabe die richtige Lösung <strong>a, b oder c</strong>.<br><em class="text-indigo-700">Situation: Sie sind auf dem Eltern-Informationsabend für eine Schülerreise in ein Feriencamp.</em>'
+      },
+      3: {
+        title: 'Teil 3 (Câu 16–22)',
+        instruction: 'Sie hören nun ein Gespräch. Sie hören das Gespräch <strong>einmal</strong>. Dazu lösen Sie sieben Aufgaben. Wählen Sie: Sind die Aussagen <strong>Richtig</strong> oder <strong>Falsch</strong>?<br><em class="text-indigo-700">Situation: Sie warten an einer Bushaltestelle auf den Bus in die Stadt und hören, wie sich zwei Jugendliche über eine Geburtstagsparty unterhalten.</em>'
+      },
+      4: {
+        title: 'Teil 4 (Câu 23–30)',
+        instruction: 'Sie hören nun eine Diskussion. Sie hören die Diskussion <strong>zweimal</strong>. Dazu lösen Sie acht Aufgaben. Ordnen Sie die Aussagen zu: <strong>Wer sagt was?</strong> (a = Moderatorin, b = Iris Berger, c = Kai Weser)<br><em class="text-indigo-700">Situation: Eine Moderatorin diskutiert mit zwei jungen Leuten, Iris Berger und Kai Weser, über „Workcamps“.</em>',
+        beispielHtml: `
+          <div class="bg-slate-100 border border-slate-300 rounded-2xl p-3 text-xs flex flex-wrap items-center gap-2">
+            <span class="font-extrabold text-slate-700 uppercase">Beispiel 0:</span>
+            <span>Workcamps werden immer beliebter.</span>
+            <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold">a) Moderatorin ✓</span>
+          </div>
+        `
+      }
+    };
+
+    const QUESTIONS = [
+      // ---------------- TEIL 1 ----------------
+      {
+        id: 1, teil: 1, textGroup: 'Text 1', type: 'rf',
+        question: 'Das Möbelhaus hat Sonderangebote.',
+        options: [{ k: 'Richtig', l: 'Richtig' }, { k: 'Falsch', l: 'Falsch' }],
+        answer: 'Richtig',
+        paraphrase: 'Sonderangebote = ganz besondere Angebote',
+        defaultStart: 58,
+        transcript: 'Sie hören eine Durchsage in einem Möbelhaus. Wir begrüßen Sie, verehrte Kundschaft, in unserem „Country-Einrichtungshaus“. Wegen Umzugs halten wir für Sie im Sommerschlussverkauf ganz besondere Angebote bereit.',
+        dictationTemplate: 'Wegen Umzugs halten wir für Sie im Sommerschlussverkauf {0} {1} {2} bereit.',
+        dictationBlanks: ['ganz', 'besondere', 'Angebote'],
+        explanationVi: 'Thông báo nói: „ganz besondere Angebote“ (những ưu đãi rất đặc biệt) = đồng nghĩa với „Sonderangebote“ → Richtig.'
+      },
+      {
+        id: 2, teil: 1, textGroup: 'Text 1', type: 'abc',
+        question: 'Im Angebot gibt es Möbel für …',
+        options: [
+          { k: 'a', l: 'Wohnzimmer und Schlafzimmer.' },
+          { k: 'b', l: 'Schlafzimmer und Esszimmer.' },
+          { k: 'c', l: 'Wohn-, Schlaf- und Kinderzimmer.' }
+        ],
+        answer: 'a',
+        paraphrase: 'Kids-Fun-Park ≠ Kinderzimmermöbel',
+        defaultStart: 75,
+        transcript: 'Alles, was Ihr Wohnzimmer schöner macht, um 50% reduziert! Raumteiler-Regale, 3-Sitzer-Sofas im Leder-Look, Beistelltische, Tische aus Glas und vieles mehr. Besuchen Sie uns im 1. Stock! Oder möchten Sie vielleicht Ihr Schlafzimmer aufmöbeln? Sie finden in der 2. Etage Betten, Nachtkommoden, Kleiderschränke, Sideboards und Spiegel zu absolut spitzen Preisen. Und damit unsere kleinen Freunde beim Einkauf nicht zu kurz kommen, besuchen Sie unseren Kids-Fun-Park im Außenbereich!',
+        dictationTemplate: 'Alles, was Ihr {0} schöner macht, um 50% reduziert! Oder möchten Sie vielleicht Ihr {1} aufmöbeln? Besuchen Sie unseren {2} im Außenbereich!',
+        dictationBlanks: ['Wohnzimmer', 'Schlafzimmer', 'Kids-Fun-Park'],
+        explanationVi: 'Tầng 1 bán đồ phòng khách (Wohnzimmer), tầng 2 bán đồ phòng ngủ (Schlafzimmer). „Kids-Fun-Park“ là khu vui chơi ngoài trời, không phải nội thất phòng trẻ em → a.'
+      },
+      {
+        id: 3, teil: 1, textGroup: 'Text 2', type: 'rf',
+        question: 'Sie hören eine Musiksendung für kreative Menschen.',
+        options: [{ k: 'Richtig', l: 'Richtig' }, { k: 'Falsch', l: 'Falsch' }],
+        answer: 'Falsch',
+        paraphrase: 'Radiowerbung für Kreativurlauber ≠ Musiksendung',
+        defaultStart: 120,
+        transcript: 'Sie hören eine Durchsage im Radio. Und hier ein attraktives Angebot für unsere Zuhörer, die auch im Urlaub gern aktiv sind. Der Spezialveranstalter „musica viva“ bietet in diesem Jahr wieder ein interessantes Programm für Kreativurlauber an. Wer Reisen und Musizieren miteinander verbinden möchte, ist bei „musica viva“ an der richtigen Adresse.',
+        dictationTemplate: 'Der Spezialveranstalter „musica viva“ bietet in diesem Jahr wieder ein interessantes Programm für {0} an. Wer Reisen und {1} miteinander verbinden möchte, ist an der richtigen Adresse.',
+        dictationBlanks: ['Kreativurlauber', 'Musizieren'],
+        explanationVi: 'Đây là quảng cáo tour du lịch kết hợp âm nhạc cho „Kreativurlauber“, không phải một chương trình ca nhạc (Musiksendung) → Falsch.'
+      },
+      {
+        id: 4, teil: 1, textGroup: 'Text 2', type: 'abc',
+        question: 'Das Programmangebot von „musica viva“ gibt es …',
+        options: [
+          { k: 'a', l: 'nur in Österreich.' },
+          { k: 'b', l: 'nur in Deutschland.' },
+          { k: 'c', l: 'in mehreren Ländern.' }
+        ],
+        answer: 'c',
+        paraphrase: 'Deutschland + Toskana/Südtirol + Österreich = mehrere Länder',
+        defaultStart: 145,
+        transcript: 'Sie können in Deutschland, der Toskana oder Südtirol Ihre Ferien der Musik widmen oder ein Instrument lernen. Gesang, Klarinette, Flöte oder Saxophon – das Programmangebot ist äußerst vielfältig. Zum ersten Mal werden übrigens auch Workshops in Österreich angeboten. Weitere Informationen bei „musica viva“ unter der Telefonnummer 06129-502660.',
+        dictationTemplate: 'Sie können in {0}, der Toskana oder Südtirol Ihre Ferien der Musik widmen. Zum ersten Mal werden übrigens auch Workshops in {1} angeboten.',
+        dictationBlanks: ['Deutschland', 'Österreich'],
+        explanationVi: 'Chương trình có ở Đức, Ý (Toskana, Südtirol) và Áo (Österreich) → nhiều quốc gia (in mehreren Ländern) → c.'
+      },
+      {
+        id: 5, teil: 1, textGroup: 'Text 3', type: 'rf',
+        question: 'Zu Abend soll es warmes Essen geben.',
+        options: [{ k: 'Richtig', l: 'Richtig' }, { k: 'Falsch', l: 'Falsch' }],
+        answer: 'Richtig',
+        paraphrase: 'im Backofen gebacken werden = warmes Essen',
+        defaultStart: 185,
+        transcript: 'Sie hören eine Nachricht auf dem Anrufbeantworter. Guten Abend, mein Schatz! Leider wird es heute etwas später im Büro. Sei doch so lieb und kümmere dich schon um das Abendessen, wenn du nach Hause kommst. Im Kühlschrank steht schon fertig vorbereitet ein Soufflee in einer Auflaufform. Es muss nur noch im Backofen gebacken werden.',
+        dictationTemplate: 'Im {0} steht schon fertig vorbereitet ein Soufflee in einer Auflaufform. Es muss nur noch im {1} gebacken werden.',
+        dictationBlanks: ['Kühlschrank', 'Backofen'],
+        explanationVi: 'Món Soufflee để sẵn trong tủ lạnh nhưng phải nướng 1 tiếng trong lò (im Backofen gebacken werden) → ăn nóng → Richtig.'
+      },
+      {
+        id: 6, teil: 1, textGroup: 'Text 3', type: 'abc',
+        question: 'Wie viele Schalter müssen am Herd eingestellt werden?',
+        options: [
+          { k: 'a', l: 'Drei.' },
+          { k: 'b', l: 'Fünf.' },
+          { k: 'c', l: 'Zwei.' }
+        ],
+        answer: 'c',
+        paraphrase: 'Schalter links + Schalter rechts = Zwei',
+        defaultStart: 210,
+        transcript: 'Heize dazu den Backofen fünf Minuten vor. Dreh den Schalter links neben der Zeit-Anzeige auf Ober-/Unterhitze und den Schalter für die Temperatur rechts neben der Zeit-Anzeige auf 200 Grad. Stell dann die Auflaufform auf Ebene drei des Backofens, also die in der Mitte. Wenn das Soufflee eine schöne braune Kruste bekommt, ist es fertig.',
+        dictationTemplate: 'Dreh den Schalter {0} auf Ober-/Unterhitze und den Schalter für die Temperatur {1} auf 200 Grad. Stell dann die Auflaufform auf Ebene {2}.',
+        dictationBlanks: ['links', 'rechts', 'drei'],
+        explanationVi: 'Chỉ có 2 nút vặn cần chỉnh: nút bên trái (links) chỉnh chế độ nhiệt và nút bên phải (rechts) chỉnh 200 độ. „5 Minuten“ và „Ebene 3“ là thông tin gây nhiễu → c.'
+      },
+      {
+        id: 7, teil: 1, textGroup: 'Text 4', type: 'rf',
+        question: 'Sie hören den Wetterbericht für Österreich.',
+        options: [{ k: 'Richtig', l: 'Richtig' }, { k: 'Falsch', l: 'Falsch' }],
+        answer: 'Richtig',
+        paraphrase: 'In ganz Österreich = Wetterbericht für Österreich',
+        defaultStart: 250,
+        transcript: 'Sie hören den Wetterbericht im Radio. Sie hören nun den Wetterbericht für morgen, den 25.3. In ganz Österreich scheint die meiste Zeit die Sonne. An einigen Flüssen und in Alpentälern Nebel, der sich im Laufe des Vormittags auflöst.',
+        dictationTemplate: 'In ganz {0} scheint die meiste Zeit die {1}. An einigen Flüssen und in Alpentälern {2}.',
+        dictationBlanks: ['Österreich', 'Sonne', 'Nebel'],
+        explanationVi: 'Ngay câu thứ hai nhắc rõ „In ganz Österreich scheint die meiste Zeit die Sonne“ → Richtig.'
+      },
+      {
+        id: 8, teil: 1, textGroup: 'Text 4', type: 'abc',
+        question: 'Wo ist es am wärmsten?',
+        options: [
+          { k: 'a', l: 'Im Norden.' },
+          { k: 'b', l: 'Im Westen.' },
+          { k: 'c', l: 'Im Osten.' }
+        ],
+        answer: 'b',
+        paraphrase: 'am wärmsten im Süden und im Westen',
+        defaultStart: 270,
+        transcript: 'Im östlichen Niederösterreich, in Wien, im Burgenland und in der Oststeiermark weht lebhafter, frischer Nordwind. Die Temperaturen erreichen 10 bis 19 Grad, am wärmsten im Süden und im Westen. In 2000 m 1 bis 5 Grad.',
+        dictationTemplate: 'Die Temperaturen erreichen 10 bis 19 Grad, am wärmsten im {0} und im {1}.',
+        dictationBlanks: ['Süden', 'Westen'],
+        explanationVi: 'Bản tin nói ấm nhất ở phía Nam và phía Tây („im Süden und im Westen“). Trong 3 đáp án có „Im Westen“ → b.'
+      },
+      {
+        id: 9, teil: 1, textGroup: 'Text 5', type: 'rf',
+        question: 'Sie sind mit einer Schokoladenfabrik verbunden.',
+        options: [{ k: 'Richtig', l: 'Richtig' }, { k: 'Falsch', l: 'Falsch' }],
+        answer: 'Falsch',
+        paraphrase: 'Schokoladenmuseum ≠ Schokoladenfabrik',
+        defaultStart: 300,
+        transcript: 'Sie hören eine automatische Telefonauskunft. Schokoladenmuseum Waldenbuch, wir danken für Ihren Anruf.',
+        dictationTemplate: '{0} Waldenbuch, wir danken für Ihren {1}.',
+        dictationBlanks: ['Schokoladenmuseum', 'Anruf'],
+        explanationVi: 'Băng tự động đọc là „Schokoladenmuseum“ (bảo tàng sô-cô-la), không phải „Schokoladenfabrik“ (nhà máy) → Falsch.'
+      },
+      {
+        id: 10, teil: 1, textGroup: 'Text 5', type: 'abc',
+        question: 'Wo braucht man nichts zu bezahlen?',
+        options: [
+          { k: 'a', l: 'In der Ausstellung.' },
+          { k: 'b', l: 'Im Schoko-Laden.' },
+          { k: 'c', l: 'In der Schokowerkstatt.' }
+        ],
+        answer: 'b',
+        paraphrase: 'nichts zu bezahlen = Eintritt frei',
+        defaultStart: 315,
+        transcript: 'Unsere Schokoausstellung ist für Sie geöffnet von Montag bis Freitag, 8.00 bis 18.00 Uhr. Samstag 9.00 bis 18.00 Uhr sowie an Sonn- und Feiertagen 11.00 bis 18.00 Uhr. Eintritt 4 Euro. Eintritt in den Schoko-Laden frei. Teilnahme an dem Workshop der Schokowerkstatt für Kinder ab sieben Jahren 6 Euro.',
+        dictationTemplate: 'Eintritt 4 Euro. Eintritt in den {0} {1}. Teilnahme an dem Workshop der Schokowerkstatt 6 Euro.',
+        dictationBlanks: ['Schoko-Laden', 'frei'],
+        explanationVi: 'Triển lãm 4 Euro, Workshop 6 Euro, chỉ có „Eintritt in den Schoko-Laden frei“ (miễn phí) → b.'
+      },
+
+      // ---------------- TEIL 2 ----------------
+      {
+        id: 11, teil: 2, type: 'abc',
+        question: 'Wer fährt mit ins Camp?',
+        options: [
+          { k: 'a', l: 'Der Direktor der Schule.' },
+          { k: 'b', l: 'Der Techniker der Schule.' },
+          { k: 'c', l: 'Lehrer der Schule.' }
+        ],
+        answer: 'c',
+        paraphrase: 'Klassenlehrer + Sportlehrer + Kunstlehrerin („Wir drei“) = Lehrer der Schule',
+        defaultStart: 25,
+        transcript: 'Guten Abend, liebe Eltern! Schön, dass Sie so zahlreich zu unserem Informationsabend erschienen sind. Unsere Schülerreise ins Feriencamp Erna in der Sächsischen Schweiz hat ja nun schon Tradition. Als Klassenlehrer der 5 A bin ich diesmal verantwortlich für die Reise. Ich möchte Ihnen auch Herrn Schumann, unseren Sportlehrer, sowie die Kunstlehrerin, Frau Hartwig, vorstellen. Wir drei werden mit ins Camp fahren. Wir danken auch dem Direktor, Herrn Ludwig, dass er bei uns ist, um eventuelle Fragen zu klären. Und natürlich danken wir unserem Techniker, Herrn Kohle, dass er meinen Vortrag hier technisch unterstützt.',
+        dictationTemplate: 'Ich möchte Ihnen Herrn Schumann, unseren {0}, sowie die {1}, Frau Hartwig, vorstellen. Wir {2} werden mit ins Camp fahren.',
+        dictationBlanks: ['Sportlehrer', 'Kunstlehrerin', 'drei'],
+        explanationVi: 'Thầy hiệu trưởng (Direktor) và kỹ thuật viên (Techniker) chỉ có mặt ở buổi họp phụ huynh. Người đi trại hè cùng học sinh là „wir drei“ (3 giáo viên của trường) → c.'
+      },
+      {
+        id: 12, teil: 2, type: 'abc',
+        question: 'Was ist den Eltern bereits bekannt?',
+        options: [
+          { k: 'a', l: 'Wann die Schüler abfliegen und ankommen.' },
+          { k: 'b', l: 'Was jeden Tag auf dem Programm steht.' },
+          { k: 'c', l: 'Wie das Feriencamp aussieht.' }
+        ],
+        answer: 'a',
+        paraphrase: 'bereits bekannt = bereits schriftlich informiert worden',
+        defaultStart: 75,
+        transcript: 'Sie sind bereits schriftlich über Dauer der Reise, Abflugs- und Ankunftsdaten sowie die Kosten für diese Woche informiert worden. Ich möchte Ihnen nun das Camp beschreiben – dazu werden Sie auch eine Reihe von Fotos sehen – und dann möchte ich Ihnen einige wichtige Informationen über das jeweilige Tagesprogramm unserer Reise geben.',
+        dictationTemplate: 'Sie sind bereits {0} über Dauer der Reise, Abflugs- und {1} sowie die {2} für diese Woche informiert worden.',
+        dictationBlanks: ['schriftlich', 'Ankunftsdaten', 'Kosten'],
+        explanationVi: 'Phụ huynh đã được thông báo bằng văn bản trước đó về thời gian đi, ngày giờ bay/đến (Abflugs- und Ankunftsdaten) và chi phí → a.'
+      },
+      {
+        id: 13, teil: 2, type: 'abc',
+        question: 'Die Kinder und ihre Begleiter fahren mit dem Bus …',
+        options: [
+          { k: 'a', l: 'nach Brandenburg.' },
+          { k: 'b', l: 'nach Papstdorf.' },
+          { k: 'c', l: 'nach Dresden.' }
+        ],
+        answer: 'b',
+        paraphrase: 'über Dresden (đi ngang qua) vs. nach Papstdorf (điểm đến)',
+        defaultStart: 115,
+        transcript: 'Nach unserem Flug werden wir bei Ankunft auf dem Flughafen Berlin-Brandenburg von einem der Camp-Leiter in Empfang genommen. Dann fahren wir mit einem Reisebus über Dresden und Pirna nach Papstdorf. Dort liegt das Feriendorf in einer landschaftlich ausgesprochen schönen Waldgegend. Die Fahrt dorthin beträgt übrigens etwa zwei Stunden.',
+        dictationTemplate: 'Dann fahren wir mit einem {0} über Dresden und Pirna {1} {2}. Dort liegt das Feriendorf.',
+        dictationBlanks: ['Reisebus', 'nach', 'Papstdorf'],
+        explanationVi: 'Xe buýt đi ngang qua (über) Dresden và Pirna để đến (nach) Papstdorf → b.'
+      },
+      {
+        id: 14, teil: 2, type: 'abc',
+        question: 'Wie viele Kinder wohnen in einem Bungalow?',
+        options: [
+          { k: 'a', l: 'Acht.' },
+          { k: 'b', l: 'Vier.' },
+          { k: 'c', l: 'Zwei.' }
+        ],
+        answer: 'a',
+        paraphrase: 'Häuschen = Bungalow (2 Räume × 4 Betten = 8)',
+        defaultStart: 155,
+        transcript: 'Wohnen werden wir in Bungalows schlafen, wie Sie hier einen abgebildet sehen. Jeweils acht Kinder teilen sich ein Häuschen, das aus zwei Schlafräumen mit je vier Betten, einem Aufenthaltsraum und einem Badezimmer besteht.',
+        dictationTemplate: 'Jeweils {0} Kinder teilen sich ein Häuschen, das aus {1} Schlafräumen mit je {2} Betten besteht.',
+        dictationBlanks: ['acht', 'zwei', 'vier'],
+        explanationVi: 'Mỗi căn nhà (Bungalow/Häuschen) có 2 phòng ngủ, mỗi phòng 4 giường → tổng cộng 8 trẻ em → a.'
+      },
+      {
+        id: 15, teil: 2, type: 'abc',
+        question: 'Die Kinder essen …',
+        options: [
+          { k: 'a', l: 'jeden Tag in Gaststätten.' },
+          { k: 'b', l: 'dreimal am Tag.' },
+          { k: 'c', l: 'an einem Kiosk.' }
+        ],
+        answer: 'b',
+        paraphrase: 'Frühstück + Mittagessen + Abendbrot = dreimal am Tag',
+        defaultStart: 195,
+        transcript: 'Was die Verpflegung betrifft, so gibt es im Camp ein reichhaltiges Frühstück, warmes Mittagessen und kaltes Abendbrot. Auf unseren Tagesausflügen essen wir in Gaststätten. Im Camp ist auch ein Kiosk in Betrieb. Aber wie Sie ja wissen, ist für die gesamte Verpflegung der Kinder gesorgt, auch für Getränke. Es ist also nicht nötig, dass die Kinder sich selbst etwas kaufen.',
+        dictationTemplate: 'Es gibt im Camp ein reichhaltiges {0}, warmes {1} und kaltes {2}. Auf unseren Tagesausflügen essen wir in Gaststätten.',
+        dictationBlanks: ['Frühstück', 'Mittagessen', 'Abendbrot'],
+        explanationVi: 'Trại cung cấp đủ 3 bữa mỗi ngày (sáng, trưa, tối). Nhà hàng chỉ ăn vào ngày đi dã ngoại, còn Kiosk không bắt buộc tự mua → b.'
+      },
+
+      // ---------------- TEIL 3 ----------------
+      {
+        id: 16, teil: 3, type: 'rf',
+        question: 'Selina will wegen ihrer Geburtstagsparty in die Stadt fahren.',
+        options: [{ k: 'Richtig', l: 'Richtig' }, { k: 'Falsch', l: 'Falsch' }],
+        answer: 'Richtig',
+        paraphrase: 'Partyräume anschauen = wegen der Geburtstagsparty',
+        defaultStart: 15,
+        transcript: 'J: Hi, Selina, wartest du auch auf die Straßenbahn? S: Hallo, Jan, ... ja, aber auf die 12, ich fahre in die Stadt. J: In die Stadt? Willst du was kaufen? ... Und warum bist du so happy? S: Meine Eltern haben endlich Ja gesagt. Ich darf dieses Jahr meine erste große Geburtstagsparty machen. Mit Discjockey und dreißig Leuten und Büffet und allem ... J: Aha. ... Und was willst du jetzt in der Stadt? S: Der Partyservice vermietet auch Partyräume. Da will ich mir heute anschauen, welcher besser ist ...',
+        dictationTemplate: 'Der {0} vermietet auch {1}. Da will ich mir heute anschauen, welcher besser ist.',
+        dictationBlanks: ['Partyservice', 'Partyräume'],
+        explanationVi: 'Selina đi vào trung tâm thành phố để xem và thuê phòng tổ chức tiệc sinh nhật → Richtig.'
+      },
+      {
+        id: 17, teil: 3, textGroup: '', type: 'rf',
+        question: 'Selina will bei sich zu Hause keine Party machen.',
+        options: [{ k: 'Richtig', l: 'Richtig' }, { k: 'Falsch', l: 'Falsch' }],
+        answer: 'Richtig',
+        paraphrase: 'unsere Wohnung ist viel zu klein → keine Party zu Hause',
+        defaultStart: 50,
+        transcript: 'J: Und warum willst du denn die Party nicht bei dir zu Hause? S: Darum habe ich ja noch nie eine richtige Party gemacht ... unsere Wohnung ist viel zu klein. Und überhaupt ... im Wohnzimmer mit Hähnchen und Kartoffelsalat? ... Ich will ’ne schicke Party.',
+        dictationTemplate: 'Unsere {0} ist viel zu {1}. Ich will ’ne schicke {2}.',
+        dictationBlanks: ['Wohnung', 'klein', 'Party'],
+        explanationVi: 'Selina chê căn hộ nhà mình quá nhỏ và muốn một bữa tiệc sang trọng bên ngoài → đúng là không muốn làm ở nhà → Richtig.'
+      },
+      {
+        id: 18, teil: 3, type: 'rf',
+        question: 'Selinas Eltern sind gegen die Party.',
+        options: [{ k: 'Richtig', l: 'Richtig' }, { k: 'Falsch', l: 'Falsch' }],
+        answer: 'Falsch',
+        paraphrase: 'haben endlich Ja gesagt ≠ gegen die Party sein',
+        defaultStart: 75,
+        transcript: 'S: Meine Eltern haben endlich Ja gesagt. Ich darf dieses Jahr meine erste große Geburtstagsparty machen. J: Du meinst, du willst, dass deine Eltern unheimlich viel Geld zahlen, damit andere Leute dir deine Geburtstagsparty organisieren, mit Büffet und in einem Partyraum? ... Und das findest du toll, um deinen Geburtstag zu feiern? Und das ganze Geld. Deine Eltern sind doch nicht reich. S: Na ja, ... meine Eltern haben gesagt, dass ich dann im Sommer nicht zu dem Sprachkurs nach England fahren kann. Aber das ist mir egal!',
+        dictationTemplate: 'Meine Eltern haben endlich {0} gesagt. Ich darf dieses Jahr meine erste große {1} machen.',
+        dictationBlanks: ['Ja', 'Geburtstagsparty'],
+        explanationVi: 'Bố mẹ Selina không phản đối mà đã đồng ý („haben endlich Ja gesagt“), chỉ đặt điều kiện đổi lại là hè không đi khóa học tiếng ở Anh → Falsch.'
+      },
+      {
+        id: 19, teil: 3, type: 'rf',
+        question: 'Für Selinas Berufswunsch ist die Reise nach England wichtig.',
+        options: [{ k: 'Richtig', l: 'Richtig' }, { k: 'Falsch', l: 'Falsch' }],
+        answer: 'Richtig',
+        paraphrase: 'Übersetzerin werden = Berufswunsch',
+        defaultStart: 115,
+        transcript: 'J: Aber du willst doch Übersetzerin werden, und da ist es dir egal, dass du nicht nach England fahren kannst? Und das alles für eine schicke Party??',
+        dictationTemplate: 'Aber du willst doch {0} werden, und da ist es dir {1}, dass du nicht nach England fahren kannst?',
+        dictationBlanks: ['Übersetzerin', 'egal'],
+        explanationVi: 'Jan ngạc nhiên vì Selina muốn làm nghề phiên dịch viên (Übersetzerin) nên chuyến đi học tiếng ở Anh rất quan trọng → Richtig.'
+      },
+      {
+        id: 20, teil: 3, type: 'rf',
+        question: 'Jan hat dieselbe Meinung wie Selinas Eltern.',
+        options: [{ k: 'Richtig', l: 'Richtig' }, { k: 'Falsch', l: 'Falsch' }],
+        answer: 'Richtig',
+        paraphrase: 'dass deine Eltern recht haben = dieselbe Meinung',
+        defaultStart: 135,
+        transcript: 'S: Hör doch endlich auf! ... Das habe ich alles schon von meinen Eltern gehört. J: Na, da muss ich aber sagen, dass deine Eltern recht haben. ... Warum machst du nicht so was wie Pascal?',
+        dictationTemplate: 'Na, da muss ich aber sagen, dass deine Eltern {0} {1}.',
+        dictationBlanks: ['recht', 'haben'],
+        explanationVi: 'Jan nói thẳng „dass deine Eltern recht haben“ (bố mẹ cậu nói đúng đấy) = cùng quan điểm → Richtig.'
+      },
+      {
+        id: 21, teil: 3, type: 'rf',
+        question: 'Selina mag Pascal nicht.',
+        options: [{ k: 'Richtig', l: 'Richtig' }, { k: 'Falsch', l: 'Falsch' }],
+        answer: 'Richtig',
+        paraphrase: 'der dicke Pascal / Computerfreaks / soooo langweilig',
+        defaultStart: 155,
+        transcript: 'S: Der Pascal? Der aus der 11. Klasse, der dicke Pascal, der immer nur am Computer sitzt? J: Ja, der Pascal. Der hat zu seinem Geburtstag eine Party am See organisiert, mit Musik und allem. Wir haben Würstchen und Kartoffeln gegrillt und getanzt, bis wir tot waren. S: Toll. Und wer kommt zu soooo einer langweiligen Party? Du und die anderen Computerfreaks?',
+        dictationTemplate: 'Der aus der 11. Klasse, der {0} Pascal, der immer nur am {1} sitzt? Wer kommt zu soooo einer {2} Party?',
+        dictationBlanks: ['dicke', 'Computer', 'langweiligen'],
+        explanationVi: 'Selina gọi Pascal là „der dicke Pascal“, chê „Computerfreaks“ và „soooo langweilige Party“ → rõ ràng không thích Pascal → Richtig.'
+      },
+      {
+        id: 22, teil: 3, type: 'rf',
+        question: 'Pascals Party hat viel Geld gekostet.',
+        options: [{ k: 'Richtig', l: 'Richtig' }, { k: 'Falsch', l: 'Falsch' }],
+        answer: 'Falsch',
+        paraphrase: 'gar nicht teuer + vom Taschengeld bezahlt',
+        defaultStart: 185,
+        transcript: 'J: Nee, es waren ungefähr vierzig Leute da, auch viele Mädchen! Ich kann dir sagen, die Party war ’n echter Erfolg. ... Und gar nicht teuer. Pascal hat sie von seinem Taschengeld bezahlt. S: Hm, ... vierzig Leute? ... Hm, ... vielleicht nicht gerade am See, aber ... na ja, ich weiß nicht.',
+        dictationTemplate: 'Und {0} {1} teuer. Pascal hat sie von seinem {2} bezahlt.',
+        dictationBlanks: ['gar', 'nicht', 'Taschengeld'],
+        explanationVi: 'Jan khẳng định: „Und gar nicht teuer“ (hoàn toàn không đắt, trả bằng tiền tiêu vặt) → Falsch.'
+      },
+
+      // ---------------- TEIL 4 ----------------
+      {
+        id: 23, teil: 4, type: 'abc',
+        question: 'Das Angebot an Projekten ist groß.',
+        options: [
+          { k: 'a', l: 'Moderatorin' },
+          { k: 'b', l: 'Iris Berger' },
+          { k: 'c', l: 'Kai Weser' }
+        ],
+        answer: 'a',
+        paraphrase: 'alles andere als gering = sehr groß (doppelte Verneinung)',
+        defaultStart: 45,
+        transcript: 'M: Workcamps erfreuen sich in den letzten Jahren immer größerer Beliebtheit. Deshalb wollen wir uns heute mit diesem Thema beschäftigen. Was versteht man aber unter einem Workcamp, fragen sich vielleicht nun einige Zuhörer. Nun: Man verbringt ein paar Wochen in einem Camp und arbeitet an einem Projekt, allerdings ohne Bezahlung. Es handelt sich also um eine Art Freiwilligenarbeit. Und die Auswahl ist alles andere als gering: Es gibt eine Menge Projekte auf der ganzen Welt.',
+        dictationTemplate: 'Und die Auswahl ist {0} {1} als {2}: Es gibt eine Menge Projekte auf der ganzen Welt.',
+        dictationBlanks: ['alles', 'andere', 'gering'],
+        explanationVi: 'Người dẫn chương trình (Moderatorin) nói: „die Auswahl ist alles andere als gering“ (= rất phong phú, không hề ít) → a.'
+      },
+      {
+        id: 24, teil: 4, type: 'abc',
+        question: 'In der Freizeit kann man vieles machen.',
+        options: [
+          { k: 'a', l: 'Moderatorin' },
+          { k: 'b', l: 'Iris Berger' },
+          { k: 'c', l: 'Kai Weser' }
+        ],
+        answer: 'b',
+        paraphrase: 'großes Freizeitangebot = in der Freizeit vieles machen',
+        defaultStart: 120,
+        transcript: 'I: So weit weg wie Kai durfte ich sowieso nicht. Meine Eltern finden, ich bin noch zu jung für eine so lange Reise. Aber Griechenland war in meinen Augen kein Kompromiss. Das Land ist ein Strandparadies, aber nicht nur das. Herrliches Wetter, großes Freizeitangebot, antike Stätten und viele Sehenswürdigkeiten machen das Land sehr attraktiv.',
+        dictationTemplate: 'Herrliches Wetter, großes {0}, antike {1} und viele Sehenswürdigkeiten machen das Land sehr {2}.',
+        dictationBlanks: ['Freizeitangebot', 'Stätten', 'attraktiv'],
+        explanationVi: 'Iris Berger khen Hy Lạp có „großes Freizeitangebot“ (nhiều hoạt động giải trí lúc rảnh rỗi) → b.'
+      },
+      {
+        id: 25, teil: 4, type: 'abc',
+        question: 'Man kann Fortschritte in einer Sprache machen.',
+        options: [
+          { k: 'a', l: 'Moderatorin' },
+          { k: 'b', l: 'Iris Berger' },
+          { k: 'c', l: 'Kai Weser' }
+        ],
+        answer: 'c',
+        paraphrase: 'Spanischkenntnisse verbessern = Fortschritte in einer Sprache machen',
+        defaultStart: 155,
+        transcript: 'K: Hm ... Es gab mehrere Gründe. Zunächst einmal habe ich vor, Biologie zu studieren. Deshalb wollte ich unbedingt die Inseln besuchen, wo Darwin den Schlüssel zur Evolutionstheorie fand. ... Tja, und nicht zuletzt wollte ich meine Spanischkenntnisse verbessern.',
+        dictationTemplate: 'Tja, und nicht zuletzt wollte ich meine {0} {1}.',
+        dictationBlanks: ['Spanischkenntnisse', 'verbessern'],
+        explanationVi: 'Kai Weser nói muốn cải thiện vốn tiếng Tây Ban Nha của mình („Spanischkenntnisse verbessern“) → c.'
+      },
+      {
+        id: 26, teil: 4, type: 'abc',
+        question: 'Freiwilligenarbeit ist ein Plus in einer Bewerbung.',
+        options: [
+          { k: 'a', l: 'Moderatorin' },
+          { k: 'b', l: 'Iris Berger' },
+          { k: 'c', l: 'Kai Weser' }
+        ],
+        answer: 'a',
+        paraphrase: 'im Lebenslauf guten Eindruck machen = Plus in einer Bewerbung',
+        defaultStart: 195,
+        transcript: 'M: Freiwilligenarbeit in einem Lebenslauf macht immer einen guten Eindruck. Spielte das eine Rolle bei eurer Entscheidung? I: Einen guten Eindruck? Na, das sehe ich aber nicht so. Dann dürfte es ja kaum noch arbeitslose junge Leute geben. K: An meinen Lebenslauf hatte ich gar nicht gedacht.',
+        dictationTemplate: 'Freiwilligenarbeit in einem {0} macht immer einen {1} {2}.',
+        dictationBlanks: ['Lebenslauf', 'guten', 'Eindruck'],
+        explanationVi: 'Moderatorin đưa ra nhận định này, còn cả Iris và Kai đều không đồng tình hoặc không nghĩ tới → a.'
+      },
+      {
+        id: 27, teil: 4, type: 'abc',
+        question: 'Man versucht, weitere Helfer zu gewinnen.',
+        options: [
+          { k: 'a', l: 'Moderatorin' },
+          { k: 'b', l: 'Iris Berger' },
+          { k: 'c', l: 'Kai Weser' }
+        ],
+        answer: 'b',
+        paraphrase: 'Helfer und Sponsoren werben = weitere Helfer gewinnen',
+        defaultStart: 240,
+        transcript: 'I: Ich habe bei einem tollen Projekt mitgearbeitet. Das war in Mavrovouni, auf dem Peloponnes. Da habe ich den Naturschützern bei ihrer Arbeit im Schutzgebiet der Karetta-Schildkröten geholfen. ... Und Öffentlichkeitsarbeit gehörte auch zu meinen Aufgaben. M: Und was genau hast du im Rahmen der Öffentlichkeitsarbeit gemacht? I: Ich versuchte durch persönliche Kontakte und über Flyer Helfer und Sponsoren zu werben.',
+        dictationTemplate: 'Ich versuchte durch persönliche {0} und über {1} Helfer und Sponsoren zu {2}.',
+        dictationBlanks: ['Kontakte', 'Flyer', 'werben'],
+        explanationVi: 'Iris Berger nói về công việc truyền thông là tìm kiếm thêm tình nguyện viên và nhà tài trợ („Helfer und Sponsoren zu werben“) → b.'
+      },
+      {
+        id: 28, teil: 4, type: 'abc',
+        question: 'Die Einwohner werden über den Umweltschutz informiert.',
+        options: [
+          { k: 'a', l: 'Moderatorin' },
+          { k: 'b', l: 'Iris Berger' },
+          { k: 'c', l: 'Kai Weser' }
+        ],
+        answer: 'c',
+        paraphrase: 'Bevölkerung aufklären = Einwohner informieren',
+        defaultStart: 290,
+        transcript: 'K: Auf der Insel San Christobal befindet sich eine Umweltstation und da habe ich mitgeholfen. ... Mit der Zeit fühlte ich mich sicherer im Umgang mit der spanischen Sprache und so habe ich bei der Aufklärung geholfen. Wissen Sie: Es ist besonders wichtig, die Bevölkerung über den Umweltschutz aufzuklären.',
+        dictationTemplate: 'Es ist besonders wichtig, die {0} über den {1} {2}.',
+        dictationBlanks: ['Bevölkerung', 'Umweltschutz', 'aufzuklären'],
+        explanationVi: 'Kai Weser giải thích việc nâng cao nhận thức cho người dân địa phương („Bevölkerung über den Umweltschutz aufzuklären“) → c.'
+      },
+      {
+        id: 29, teil: 4, type: 'abc',
+        question: 'Vieles in diesem Land kann Europäer überraschen.',
+        options: [
+          { k: 'a', l: 'Moderatorin' },
+          { k: 'b', l: 'Iris Berger' },
+          { k: 'c', l: 'Kai Weser' }
+        ],
+        answer: 'c',
+        paraphrase: 'Kulturschock / europäische Selbstverständlichkeit gibt es nicht',
+        defaultStart: 340,
+        transcript: 'K: Für jemanden aus Deutschland ist ein Land wie Ecuador eine andere Welt, ja wie soll ich es sagen, ein Kulturschock. Vieles, was für einen Europäer eine Selbstverständlichkeit ist, gibt es da nicht, z. B. das Recht auf ein Zuhause, auf medizinische Versorgung, auf Bildung und vieles mehr.',
+        dictationTemplate: 'Für jemanden aus Deutschland ist ein Land wie Ecuador eine andere Welt, ein {0}. Vieles, was für einen Europäer eine {1} ist, gibt es da {2}.',
+        dictationBlanks: ['Kulturschock', 'Selbstverständlichkeit', 'nicht'],
+        explanationVi: 'Kai Weser kể về cú sốc văn hóa (Kulturschock) khi nhiều điều hiển nhiên với người châu Âu lại không có ở Ecuador → c.'
+      },
+      {
+        id: 30, teil: 4, type: 'abc',
+        question: 'Man fühlt sich gut, weil man mitgeholfen hat.',
+        options: [
+          { k: 'a', l: 'Moderatorin' },
+          { k: 'b', l: 'Iris Berger' },
+          { k: 'c', l: 'Kai Weser' }
+        ],
+        answer: 'b',
+        paraphrase: 'ein tolles Gefühl + zu einem guten Zweck beigetragen',
+        defaultStart: 390,
+        transcript: 'M: Also würdet ihr Workcamps weiterempfehlen. K: Ja, natürlich. M: Und du, Iris? I: Auf jeden Fall. Das ist eine Chance, neue Kulturen und Lebensstile kennenzulernen. Und ganz sicher ein tolles Gefühl, zu einem guten Zweck beigetragen zu haben.',
+        dictationTemplate: 'Und ganz sicher ein {0} {1}, zu einem guten {2} beigetragen zu haben.',
+        dictationBlanks: ['tolles', 'Gefühl', 'Zweck'],
+        explanationVi: 'Iris Berger kết luận: thật là một cảm giác tuyệt vời khi được đóng góp cho một mục đích tốt đẹp → b.'
+      }
+    ];
+
+    // =========================================================================
+    // 2. DEDUCTION EXERCISES & ERROR DIAGNOSIS DATA (30 BÀI ĐA DẠNG)
+    // =========================================================================
+    const ERROR_CAUSES = [
+      {
+        id: 'miss',
+        icon: '👂',
+        de: 'Wort verpasst / Unkonzentriert',
+        vi: 'Miss từ / Mất tập trung / Nghe không kịp',
+        tipDe: 'Höre zuerst bei 0.8x Tempo und achte gezielt auf Zahlen, Ortsnamen und Präpositionen (über, nach, links, rechts).',
+        tipVi: 'Mẹo cải thiện: Tập Shadowing ở tốc độ 0.8x → 1.0x và luyện bắt các từ neo (số đếm, giới từ, tên riêng) thay vì cố nhớ cả câu.'
+      },
+      {
+        id: 'literal',
+        icon: '🔤',
+        de: 'Wort-für-Wort / Falle erwischt',
+        vi: 'Dịch từng từ, dính bẫy từ khóa nhiễu',
+        tipDe: 'Ein einzelnes bekanntes Wort (z. B. „Kids“, „Kühlschrank“, „Direktor“) ist oft eine Falle! Höre immer den ganzen Satz bis zum Ende.',
+        tipVi: 'Mẹo cải thiện: Đừng chốt đáp án ngay khi nghe thấy 1 từ giống đề! Nghe hết mệnh đề sau dấu phẩy hoặc câu kế tiếp để kiểm tra ngữ cảnh.'
+      },
+      {
+        id: 'paraphrase',
+        icon: '🔁',
+        de: 'Synonym / Paraphrase nicht erkannt',
+        vi: 'Không nhận ra từ đồng nghĩa / cách diễn đạt khác',
+        tipDe: 'Lerne Wörter immer in Bedeutungsfamilien (z. B. Einwohner = Bevölkerung, informieren = aufklären, frei = nichts bezahlen).',
+        tipVi: 'Mẹo cải thiện: Trước khi nghe, luôn tự nhẩm 1–2 cách nói khác bằng tiếng Đức cho từ khóa trong câu hỏi.'
+      },
+      {
+        id: 'tone',
+        icon: '🎭',
+        de: 'Verneinung / Tonfall / Sprecher verwechselt',
+        vi: 'Nhầm phủ định, giọng điệu mỉa mai hoặc người nói',
+        tipDe: 'Achte auf Signalwörter der Verneinung („alles andere als“, „gar nicht“, „sehe ich nicht so“) und auf Ironie in der Stimme.',
+        tipVi: 'Mẹo cải thiện: Trong Teil 3 & 4, chú ý câu phản ứng ngay sau câu hỏi và ngữ điệu nhấn giọng (mỉa mai, hào hứng hay phản bác).'
+      }
+    ];
+
+    const DIAGNOSE_TYPE_META = {
+      paraphrase_match: { badge: '🔁 Paraphrase-Match', label: 'Verbinde Prüfungsfrage & Hörtext (Ghép cặp đồng nghĩa)' },
+      trap_spotter:     { badge: '🚨 Fallen-Scanner',   label: 'Sortiere: Beweis oder Falle? (Phân loại bẫy & dẫn chứng)' },
+      gap_audio:        { badge: '👂 Schlüsselwort-Hören', label: 'Höre genau & ergänze die fehlenden Wörter (Bắt từ khóa bị lỡ)' },
+      summary_choice:   { badge: '🧠 Kernidee statt Wort-für-Wort', label: 'Verstehe die Hauptaussage (Hiểu ý chính, tránh dịch từng từ)' },
+      order_logic:      { badge: '🧩 Reihenfolge & Logik', label: 'Bringe die Informationen in die richtige Ordnung (Sắp xếp logic)' },
+      who_or_tone:      { badge: '🎭 Tonfall, Verneinung & Sprecher', label: 'Erkenne Haltung, Verneinung oder Sprecher (Nhận diện thái độ & người nói)' }
+    };
+
+    const DIAGNOSE_DATA = {
+      1: {
+        type: 'paraphrase_match', defaultCause: 'paraphrase',
+        promptDe: 'Verbinde die Wörter aus der Prüfungsfrage (links) mit den passenden Ausdrücken aus dem Hörtext (rechts):',
+        pairs: [
+          { l: 'Sonderangebote', r: 'ganz besondere Angebote' },
+          { l: 'Möbelhaus', r: 'Einrichtungshaus' },
+          { l: 'billiger geworden', r: 'um 50% reduziert' }
+        ],
+        deductionDe: 'Im Text heißt es „ganz besondere Angebote im Sommerschlussverkauf“. Das ist ein direktes Synonym für „Sonderangebote“ → Lösung: RICHTIG.',
+        strategyDe: 'Erwarte in B1 fast nie dasselbe Wort wie in der Aufgabe – suche nach Synonymen (Sonder- = ganz besondere).'
+      },
+      2: {
+        type: 'trap_spotter', defaultCause: 'literal',
+        promptDe: 'Welche Aussagen aus der Durchsage gehören wirklich zum Möbelangebot, und was ist nur eine Falle?',
+        yesLabel: '✅ Im Möbelangebot', noLabel: '❌ Falle / Kein Möbelangebot',
+        items: [
+          { text: '1. Stock: Sofas & Tische fürs Wohnzimmer (-50%)', isYes: true },
+          { text: '2. Etage: Betten & Schränke fürs Schlafzimmer', isYes: true },
+          { text: 'Außenbereich: Kids-Fun-Park für kleine Freunde', isYes: false }
+        ],
+        deductionDe: '„Kids-Fun-Park“ ist nur ein Spielbereich draußen, KEIN Kinderzimmer-Möbelangebot! Deshalb ist c) eine Falle → Lösung: a) Wohnzimmer und Schlafzimmer.',
+        strategyDe: 'Wenn du „Kids“ hörst, prüfe sofort: Werden Möbel verkauft oder ist es nur ein Service?'
+      },
+      3: {
+        type: 'summary_choice', defaultCause: 'literal',
+        promptDe: 'Höre die ersten 2 Sätze nochmal ohne Wort-für-Wort zu übersetzen. Was für ein Text ist das wirklich?',
+        options: [
+          { k: 'A', l: 'Eine Radiosendung mit Live-Musik und Interviews.' },
+          { k: 'B', l: 'Eine Radiowerbung für Kreativ-Urlaubsreisen mit Musik.' },
+          { k: 'C', l: 'Ein Bericht über ein Musikfestival in Deutschland.' }
+        ],
+        ans: 'B',
+        deductionDe: 'Der Spezialveranstalter „musica viva“ wirbt für „Reisen für Kreativurlauber“. Es ist KEINE Musiksendung → Lösung: FALSCH.',
+        strategyDe: 'Achte bei Teil 1 immer auf die Textsorte (Durchsage, Werbung, Sendung, Telefonansage) gleich am Anfang.'
+      },
+      4: {
+        type: 'gap_audio', defaultCause: 'miss',
+        promptDe: 'Höre die Ländernamen genau mit und ergänze die 2 fehlenden Schlüsselwörter:',
+        template: 'Sie können in Deutschland, der Toskana oder Südtirol musizieren. Zum ersten Mal werden auch Workshops in {0} angeboten – also in {1} Ländern.',
+        blanks: ['Österreich', 'mehreren'],
+        hints: ['Ö… (Land)', 'm… (nicht nur eins)'],
+        deductionDe: 'Es werden Deutschland, Italien (Toskana/Südtirol) UND Österreich genannt. Die Wörter „nur“ in a) und b) sind deshalb falsch → Lösung: c) in mehreren Ländern.',
+        strategyDe: 'Absolute Wörter in Optionen wie „nur“, „immer“ oder „nie“ sind sehr oft falsch – zähle genau mit!'
+      },
+      5: {
+        type: 'trap_spotter', defaultCause: 'literal',
+        promptDe: 'Viele denken bei „Kühlschrank“ sofort an kaltes Essen! Sortiere: Was ist die Falle und was beweist warmes Essen?',
+        yesLabel: '✅ Beweis: Warmes Essen', noLabel: '❌ Falle (nur Lagerung)',
+        items: [
+          { text: 'Im Kühlschrank steht schon ein Soufflee bereit.', isYes: false },
+          { text: 'Es muss im Backofen bei 200 Grad gebacken werden.', isYes: true },
+          { text: 'Wenn es eine braune Kruste bekommt, ist es fertig.', isYes: true }
+        ],
+        deductionDe: 'Das Soufflee steht zwar im Kühlschrank, wird aber im Backofen heiß gebacken → Lösung: RICHTIG.',
+        strategyDe: 'Höre nach dem ersten Stichwort („Kühlschrank“) unbedingt weiter – die Handlung danach verändert oft die Antwort!'
+      },
+      6: {
+        type: 'gap_audio', defaultCause: 'miss',
+        promptDe: 'Zahlen-Falle! „5 Minuten“ und „Ebene 3“ lenken ab. Ergänze die Position der beiden echten Schalter:',
+        template: 'Dreh den Schalter {0} auf Ober-/Unterhitze und den Schalter für die Temperatur {1} auf 200 Grad.',
+        blanks: ['links', 'rechts'],
+        hints: ['l… (Seite 1)', 'r… (Seite 2)'],
+        deductionDe: 'Es gibt genau ZWEI Schalter (einen links und einen rechts). „5 Minuten“ (Vorheizen) und „Ebene 3“ (Mitte) sind keine Schalter → Lösung: c) Zwei.',
+        strategyDe: 'Schreibe dir bei Zahlenfragen kurz die Einheit mit: 5 = Min., 3 = Ebene, 2 = Schalter.'
+      },
+      7: {
+        type: 'summary_choice', defaultCause: 'miss',
+        promptDe: 'Worum geht es in der Radio-Ansage ab dem ersten Satz?',
+        options: [
+          { k: 'A', l: 'Um das Wetter für ganz Österreich am 25. März.' },
+          { k: 'B', l: 'Um eine Sturmwarnung für Süddeutschland.' },
+          { k: 'C', l: 'Um die aktuellen Verkehrsstaus in den Alpen.' }
+        ],
+        ans: 'A',
+        deductionDe: 'Direkt im zweiten Satz heißt es: „In ganz Österreich scheint die meiste Zeit die Sonne.“ → Lösung: RICHTIG.',
+        strategyDe: 'Nutze die ersten 5 Sekunden eines Textes, um sofort Ort und Thema zu fixieren.'
+      },
+      8: {
+        type: 'trap_spotter', defaultCause: 'miss',
+        promptDe: 'Himmelsrichtungen nicht verwechseln! Sortiere die Regionen nach dem Wetterbericht:',
+        yesLabel: '☀️ Am wärmsten', noLabel: '💨 Frischer Nordwind / Kühler',
+        items: [
+          { text: 'Im östlichen Niederösterreich, Wien & Burgenland', isYes: false },
+          { text: 'Im Süden von Österreich', isYes: true },
+          { text: 'Im Westen von Österreich', isYes: true }
+        ],
+        deductionDe: 'Im Osten weht frischer Nordwind. Am wärmsten ist es „im Süden und im Westen“ → Lösung: b) Im Westen.',
+        strategyDe: 'Zeichne beim Wetterbericht mental ein kleines Kreuz (N / S / W / O) und ordne die Adjektive direkt zu.'
+      },
+      9: {
+        type: 'gap_audio', defaultCause: 'miss',
+        promptDe: 'Ein einziges Wort entscheidet! Höre die erste Sekunde nach dem Klingeln und ergänze genau:',
+        template: '{0} Waldenbuch, wir danken für Ihren {1}!',
+        blanks: ['Schokoladenmuseum', 'Anruf'],
+        hints: ['Schokoladen…', 'A…'],
+        deductionDe: 'Die Ansage nennt das „Schokoladenmuseum“, NICHT eine „Schokoladenfabrik“. Ein klassischer Komposita-Trick! → Lösung: FALSCH.',
+        strategyDe: 'Achte bei langen deutschen Nomen besonders auf den zweiten Teil (-museum ≠ -fabrik)!'
+      },
+      10: {
+        type: 'paraphrase_match', defaultCause: 'paraphrase',
+        promptDe: 'Ordne jedem Bereich im Museum den richtigen Preis aus dem Hörtext zu:',
+        pairs: [
+          { l: 'nichts zu bezahlen (Schoko-Laden)', r: 'Eintritt frei' },
+          { l: 'Schokoausstellung', r: 'Eintritt 4 Euro' },
+          { l: 'Workshop der Schokowerkstatt', r: '6 Euro (ab 7 Jahren)' }
+        ],
+        deductionDe: '„Eintritt frei“ bedeutet „man braucht nichts zu bezahlen“ – und das gilt nur für den Schoko-Laden → Lösung: b) Im Schoko-Laden.',
+        strategyDe: 'Merke dir die häufigsten Synonyme für „kostenlos“: gratis, umsonst, gebührenfrei, Eintritt frei.'
+      },
+      11: {
+        type: 'trap_spotter', defaultCause: 'literal',
+        promptDe: 'Alle drei Gruppen aus a, b, c werden im Text genannt! Sortiere genau: Wer fährt mit ins Camp?',
+        yesLabel: '🚌 Fährt mit ins Camp', noLabel: '🙏 Nur Dank beim Vortrag (Falle)',
+        items: [
+          { text: 'Klassenlehrer (5A), Sportlehrer & Kunstlehrerin („Wir drei“)', isYes: true },
+          { text: 'Der Direktor, Herr Ludwig (klärt heute Fragen)', isYes: false },
+          { text: 'Der Techniker, Herr Kohle (unterstützt den Vortrag)', isYes: false }
+        ],
+        deductionDe: 'Direktor und Techniker helfen nur heute beim Informationsabend. Ins Camp fahren „wir drei“ Lehrer → Lösung: c) Lehrer der Schule.',
+        strategyDe: 'In Teil 2 werden oft ALLE 3 Antwortoptionen erwähnt – achte genau auf das Verb bei jeder Person!'
+      },
+      12: {
+        type: 'order_logic', defaultCause: 'tone',
+        promptDe: 'Zeitformen-Check! Klicke die 3 Programmpunkte in der zeitlichen Reihenfolge an (1. SCHON VORHER bekannt → 2. JETZT im Vortrag → 3. AM SCHLUSS):',
+        correctOrder: [
+          '1. Schriftlich informiert: Reisedauer, Abflugs- & Ankunftsdaten, Kosten',
+          '2. Jetzt im Vortrag: Fotos vom Camp & jeweiliges Tagesprogramm',
+          '3. Ganz zum Schluss: Fragerunde & Hinweisblatt zum Mitnehmen'
+        ],
+        deductionDe: 'Nur Reisedauer, Abflugs- und Ankunftsdaten sind „bereits schriftlich informiert worden“ (= bereits bekannt) → Lösung: a).',
+        strategyDe: 'Achte auf Zeitsignale wie „bereits / schon ... worden“ (Vergangenheit) vs. „nun / jetzt möchte ich...“ (Gegenwart).'
+      },
+      13: {
+        type: 'order_logic', defaultCause: 'miss',
+        promptDe: 'Präpositionen-Training (auf / über / nach)! Klicke die Stationen der Anreise in der richtigen Reihenfolge an:',
+        correctOrder: [
+          '1. Ankunft mit dem Flugzeug am Flughafen Berlin-Brandenburg',
+          '2. Busfahrt ÜBER Dresden und Pirna (nur Durchfahrt)',
+          '3. Zielort NACH Papstdorf (dort liegt das Feriendorf)'
+        ],
+        deductionDe: 'Der Bus fährt „über Dresden“ (= vorbei an) und „nach Papstdorf“ (= Endziel) → Lösung: b) nach Papstdorf.',
+        strategyDe: 'Verwechsle niemals „über + Stadt“ (Zwischenstopp/Route) mit „nach + Stadt“ (Zielort)!'
+      },
+      14: {
+        type: 'gap_audio', defaultCause: 'miss',
+        promptDe: 'Rechen-Falle im Bungalow! Ergänze die drei Zahlen aus dem Originaltext:',
+        template: 'Jeweils {0} Kinder teilen sich ein Häuschen, das aus {1} Schlafräumen mit je {2} Betten besteht.',
+        blanks: ['acht', 'zwei', 'vier'],
+        hints: ['a… (Gesamt)', 'z… (Räume)', 'v… (Betten/Raum)'],
+        deductionDe: '2 Schlafräume × je 4 Betten = insgesamt ACHT Kinder in einem Bungalow („Häuschen“) → Lösung: a) Acht.',
+        strategyDe: 'Wenn mehrere Zahlen schnell hintereinander kommen, achte auf das Wörtchen „je“ (= pro Raum)!'
+      },
+      15: {
+        type: 'paraphrase_match', defaultCause: 'paraphrase',
+        promptDe: 'Ordne die Aussagen zur Verpflegung richtig zu, um die Fallen a) und c) auszuschließen:',
+        pairs: [
+          { l: 'dreimal am Tag (im Camp)', r: 'Frühstück, warmes Mittagessen, kaltes Abendbrot' },
+          { l: 'in Gaststätten essen', r: 'nur auf unseren Tagesausflügen (nicht jeden Tag)' },
+          { l: 'Kiosk im Camp', r: 'nicht nötig, sich selbst etwas zu kaufen' }
+        ],
+        deductionDe: 'Im Camp gibt es 3 Mahlzeiten täglich. Gaststätten gibt es nur an Ausflugstagen, nicht „jeden Tag“ → Lösung: b) dreimal am Tag.',
+        strategyDe: 'Prüfe bei Zeitangaben wie „jeden Tag“ immer, ob der Text eine Ausnahme oder Einschränkung nennt.'
+      },
+      16: {
+        type: 'summary_choice', defaultCause: 'miss',
+        promptDe: 'Höre den Anfang des Gesprächs zwischen Jan und Selina. Warum nimmt Selina die Straßenbahn 12?',
+        options: [
+          { k: 'A', l: 'Sie will Partyräume für ihren Geburtstag besichtigen.' },
+          { k: 'B', l: 'Sie will ein Kleid für Pascals Party kaufen.' },
+          { k: 'C', l: 'Sie fährt zum Flughafen für ihren Sprachkurs.' }
+        ],
+        ans: 'A',
+        deductionDe: 'Selina sagt: „Der Partyservice vermietet auch Partyräume. Da will ich mir heute anschauen, welcher besser ist.“ → Lösung: RICHTIG.',
+        strategyDe: 'In Teil 3 klärt oft die Frage des Partners („Und was willst du jetzt in der Stadt?“) direkt die Prüfungsaufgabe.'
+      },
+      17: {
+        type: 'paraphrase_match', defaultCause: 'paraphrase',
+        promptDe: 'Warum will Selina KEINE Party zu Hause feiern? Verbinde die passenden Aussagen:',
+        pairs: [
+          { l: 'nicht zu Hause feiern', r: 'unsere Wohnung ist viel zu klein' },
+          { l: 'kein Hähnchen & Kartoffelsalat', r: 'Ich will ’ne schicke Party' },
+          { l: 'doppelte Verneinung verstehen', r: 'will keine Party zu Hause = stimmt!' }
+        ],
+        deductionDe: 'Selina lehnt eine Party in der kleinen Wohnung ab („viel zu klein“). Die verneinte Aussage „will keine Party machen“ stimmt also → Lösung: RICHTIG.',
+        strategyDe: 'Vorsicht bei verneinten Richtig/Falsch-Sätzen („keine Party“): Stimmt die Verneinung mit dem Text überein, ist die Antwort RICHTIG!'
+      },
+      18: {
+        type: 'who_or_tone', defaultCause: 'tone',
+        promptDe: 'Wie reagieren Selinas Eltern wirklich auf den Wunsch nach einer großen Geburtstagsparty?',
+        options: [
+          { k: 'A', l: 'Sie verbieten die Party streng und sind absolut dagegen.' },
+          { k: 'B', l: 'Sie haben „endlich Ja gesagt“, aber dann fällt die England-Reise aus.' },
+          { k: 'C', l: 'Sie zahlen sowohl die Party als auch die England-Reise.' }
+        ],
+        ans: 'B',
+        deductionDe: 'Die Eltern sind NICHT gegen die Party – sie haben es erlaubt („haben endlich Ja gesagt“), nur mit einer Bedingung → Lösung: FALSCH.',
+        strategyDe: 'Unterscheide genau zwischen „dagegen sein / verbieten“ und „erlauben unter einer Bedingung“.'
+      },
+      19: {
+        type: 'gap_audio', defaultCause: 'miss',
+        promptDe: 'Höre Jans erstaunte Frage genau mit und ergänze den Berufswunsch und das Schlüsselwort:',
+        template: 'Aber du willst doch {0} werden, und da ist es dir {1}, dass du nicht nach England fahren kannst?',
+        blanks: ['Übersetzerin', 'egal'],
+        hints: ['Ü… (Beruf)', 'e… (nicht wichtig)'],
+        deductionDe: 'Weil Selina Übersetzerin werden will (= Berufswunsch), hält Jan den Sprachkurs in England für sehr wichtig → Lösung: RICHTIG.',
+        strategyDe: 'Bei Dialogen liefert manchmal der Gesprächspartner (Jan) die entscheidende Hintergrundinformation über die andere Person (Selina).'
+      },
+      20: {
+        type: 'paraphrase_match', defaultCause: 'paraphrase',
+        promptDe: 'Verbinde die Alltagssprache aus dem Gespräch mit der neutralen Formulierung in der Prüfung:',
+        pairs: [
+          { l: 'dieselbe Meinung haben', r: 'dass deine Eltern recht haben' },
+          { l: 'Es reicht mir jetzt!', r: 'Hör doch endlich auf!' },
+          { l: 'das kenne ich schon', r: 'Das habe ich alles schon gehört' }
+        ],
+        deductionDe: 'Jan sagt ausdrücklich: „Na, da muss ich aber sagen, dass deine Eltern recht haben.“ (= dieselbe Meinung) → Lösung: RICHTIG.',
+        strategyDe: 'Merke dir die Top-Synonyme für Zustimmung: recht haben = derselben Meinung sein = zustimmen = das sehe ich auch so.'
+      },
+      21: {
+        type: 'who_or_tone', defaultCause: 'tone',
+        promptDe: 'Selina sagt NICHT direkt „Ich mag Pascal nicht“. Woran hörst du trotzdem ihre Ablehnung?',
+        options: [
+          { k: 'A', l: 'An ihrem respektvollen Lob für seine Computerkenntnisse.' },
+          { k: 'B', l: 'An abwertenden Wörtern („der dicke Pascal“, „Computerfreaks“) und spöttischem Tonfall („soooo langweilig“).' },
+          { k: 'C', l: 'Sie kennt Pascal überhaupt nicht.' }
+        ],
+        ans: 'B',
+        deductionDe: 'Ihr abwertender, ironischer Ton („der dicke Pascal“, „langweilige Party“, „Computerfreaks“) zeigt klar, dass sie ihn nicht mag → Lösung: RICHTIG.',
+        strategyDe: 'In Teil 3 zählt nicht nur WAS gesagt wird, sondern WIE es gesagt wird (Ironie, gedehnte Vokale, abwertende Adjektive).'
+      },
+      22: {
+        type: 'trap_spotter', defaultCause: 'tone',
+        promptDe: 'Prüfe die Aussagen über Pascals Party am See! Was stimmt im Hörtext und was ist falsch?',
+        yesLabel: '✅ Stimmt im Hörtext', noLabel: '❌ Falsch / Gegenteil',
+        items: [
+          { text: 'Die Party war ein echter Erfolg mit ca. 40 Leuten.', isYes: true },
+          { text: 'Die Party war gar nicht teuer (vom Taschengeld bezahlt).', isYes: true },
+          { text: 'Die Party hat sehr viel Geld gekostet.', isYes: false }
+        ],
+        deductionDe: 'Jan betont: „Und gar nicht teuer. Pascal hat sie von seinem Taschengeld bezahlt.“ → Lösung: FALSCH.',
+        strategyDe: 'Achte auf verstärkte Verneinungen wie „gar nicht“, „überhaupt nicht“ oder „keineswegs“.'
+      },
+      23: {
+        type: 'gap_audio', defaultCause: 'tone',
+        promptDe: 'Typische B1-Falle: Doppelte Verneinung! Ergänze die 3 Wörter der Moderatorin:',
+        template: 'Und die Auswahl ist {0} {1} als {2}: Es gibt eine Menge Projekte auf der ganzen Welt.',
+        blanks: ['alles', 'andere', 'gering'],
+        hints: ['a…', 'a…', 'g… (= wenig)'],
+        deductionDe: '„alles andere als gering“ = überhaupt nicht wenig = SEHR GROSS! Das sagt die Moderatorin → Lösung: a) Moderatorin.',
+        strategyDe: 'Lerne die Formel „alles andere als + Adjektiv“ fest auswendig: Sie dreht das Adjektiv ins genaue Gegenteil um!'
+      },
+      24: {
+        type: 'paraphrase_match', defaultCause: 'paraphrase',
+        promptDe: 'Verbinde die Aussage aus der Aufgabe mit Iris’ Beschreibung von Griechenland:',
+        pairs: [
+          { l: 'In der Freizeit vieles machen', r: 'großes Freizeitangebot' },
+          { l: 'Kultur & Geschichte sehen', r: 'antike Stätten und Sehenswürdigkeiten' },
+          { l: 'gute Wahl (kein Nachteil)', r: 'in meinen Augen kein Kompromiss' }
+        ],
+        deductionDe: 'Iris zählt auf: „Herrliches Wetter, großes Freizeitangebot, antike Stätten...“ → Lösung: b) Iris Berger.',
+        strategyDe: 'In Teil 4 hilft es, während des Hörens kurz den Ortsnamen (Griechenland = Iris, Ecuador = Kai) im Kopf zu verankern.'
+      },
+      25: {
+        type: 'gap_audio', defaultCause: 'paraphrase',
+        promptDe: 'Höre Kais letzten Grund („nicht zuletzt“) genau mit und ergänze die Wortverbindung:',
+        template: 'Tja, und nicht zuletzt wollte ich meine {0} {1}.',
+        blanks: ['Spanischkenntnisse', 'verbessern'],
+        hints: ['Spanisch…', 'v…'],
+        deductionDe: '„Spanischkenntnisse verbessern“ ist die genaue Paraphrase für „Fortschritte in einer Sprache machen“ → Lösung: c) Kai Weser.',
+        strategyDe: 'Achte auf Aufzählungssignale wie „zunächst einmal“, „dann“ und „nicht zuletzt“ – oft steckt die Antwort ganz am Ende der Liste!'
+      },
+      26: {
+        type: 'who_or_tone', defaultCause: 'tone',
+        promptDe: 'SPRECHER-FALLE! Wer behauptet, Freiwilligenarbeit sei ein Plus bei der Bewerbung, und wie reagieren die Gäste?',
+        options: [
+          { k: 'A', l: 'Iris sagt das begeistert, und Kai stimmt ihr voll zu.' },
+          { k: 'B', l: 'Die Moderatorin stellt diese Behauptung auf; Iris widerspricht („sehe ich nicht so“) und Kai hat nicht daran gedacht.' },
+          { k: 'C', l: 'Kai sagt, es sei sein Hauptgrund für Ecuador gewesen.' }
+        ],
+        ans: 'B',
+        deductionDe: 'Nur die Moderatorin sagt: „Freiwilligenarbeit in einem Lebenslauf macht immer einen guten Eindruck.“ Beide Gäste widersprechen! → Lösung: a) Moderatorin.',
+        strategyDe: 'In Teil 4 vertritt auch die Moderatorin eigene Thesen! Prüfe immer, ob die Gäste zustimmen oder ablehnen.'
+      },
+      27: {
+        type: 'paraphrase_match', defaultCause: 'paraphrase',
+        promptDe: 'Iris erklärt ihre Öffentlichkeitsarbeit. Verbinde die B1-Synonyme:',
+        pairs: [
+          { l: 'weitere Helfer gewinnen', r: 'Helfer und Sponsoren werben' },
+          { l: 'mit Menschen sprechen', r: 'durch persönliche Kontakte' },
+          { l: 'Info-Zettel verteilen', r: 'über Flyer' }
+        ],
+        deductionDe: '„Helfer werben“ bedeutet genau „weitere Helfer gewinnen“. Das erzählt Iris über ihr Schildkröten-Projekt → Lösung: b) Iris Berger.',
+        strategyDe: 'Das Verb „werben“ heißt nicht nur Reklame machen, sondern bei Personen auch „gewinnen / anwerben“.'
+      },
+      28: {
+        type: 'paraphrase_match', defaultCause: 'paraphrase',
+        promptDe: 'Kais Aufgabe auf San Christobal: Verbinde die 3 wichtigen B1-Wortpaare:',
+        pairs: [
+          { l: 'die Einwohner', r: 'die Bevölkerung' },
+          { l: 'informieren über', r: 'aufklären über' },
+          { l: 'Probleme kennen', r: 'über Probleme Bescheid wissen' }
+        ],
+        deductionDe: 'Kai sagt: „Es ist besonders wichtig, die Bevölkerung über den Umweltschutz aufzuklären.“ (= Einwohner informieren) → Lösung: c) Kai Weser.',
+        strategyDe: '„aufklären über + Akk.“ und „Bevölkerung“ sind absolute Klassiker in B1-Prüfungen – sofort ins Vokabelheft!'
+      },
+      29: {
+        type: 'trap_spotter', defaultCause: 'literal',
+        promptDe: 'Beide Gäste werden nach Problemen gefragt! Sortiere: Was gehört zu Kais Kulturschock und was ist nur Iris’ kleines Problem?',
+        yesLabel: '🌍 Überrascht Europäer (Kai)', noLabel: '☀️ Kein Kulturschock (Iris)',
+        items: [
+          { text: 'Schon am zweiten Tag einen Sonnenbrand bekommen', isYes: false },
+          { text: 'Ecuador ist eine andere Welt – ein echter Kulturschock', isYes: true },
+          { text: 'Viele europäische Selbstverständlichkeiten fehlen dort', isYes: true }
+        ],
+        deductionDe: 'Iris hatte nur einen Sonnenbrand. Kai beschreibt den Kulturschock für Europäer in Ecuador → Lösung: c) Kai Weser.',
+        strategyDe: 'Wenn zwei Sprecher dieselbe Frage beantworten („Gab es Probleme?“), vergleiche genau, wessen Inhalt zum Schlüsselwort („Europäer überraschen“) passt.'
+      },
+      30: {
+        type: 'gap_audio', defaultCause: 'paraphrase',
+        promptDe: 'Höre Iris’ Fazit am Ende der Sendung und ergänze die 3 fehlenden Wörter:',
+        template: 'Und ganz sicher ein {0} {1}, zu einem guten {2} beigetragen zu haben.',
+        blanks: ['tolles', 'Gefühl', 'Zweck'],
+        hints: ['t…', 'G…', 'Z… (= Ziel)'],
+        deductionDe: '„ein tolles Gefühl“ = man fühlt sich gut; „zu einem guten Zweck beigetragen“ = mitgeholfen. Das sagt Iris → Lösung: b) Iris Berger.',
+        strategyDe: 'Merke dir die starke B1-Wortverbindung „zu einem guten Zweck beitragen“ – ideal auch für Schreiben & Sprechen!'
+      }
+    };
+
+    const VOCAB_ITEMS = [
+      { de: 'das Sonderangebot / ganz besondere Angebote', vi: 'Ưu đãi đặc biệt / giảm giá', ex: 'Wegen Umzugs haben wir ganz besondere Angebote.' },
+      { de: 'Eintritt frei = nichts zu bezahlen', vi: 'Miễn phí vé vào cửa', ex: 'Der Eintritt in den Schoko-Laden ist frei.' },
+      { de: 'über (+ Stadt) vs. nach (+ Stadt)', vi: 'Đi ngang qua vs. Đi tới (điểm đến)', ex: 'Der Bus fährt über Dresden nach Papstdorf.' },
+      { de: 'bereits schriftlich informiert worden', vi: 'Đã được thông báo bằng văn bản trước đó', ex: 'Die Eltern sind bereits schriftlich informiert worden.' },
+      { de: 'die Verpflegung (Frühstück, Mittag-, Abendessen)', vi: 'Việc ăn uống, phục vụ bữa ăn', ex: 'Für die gesamte Verpflegung der Kinder ist gesorgt.' },
+      { de: 'recht haben = derselben Meinung sein', vi: 'Có lý = cùng quan điểm', ex: 'Da muss ich sagen, dass deine Eltern recht haben.' },
+      { de: 'gar nicht teuer (vom Taschengeld bezahlen)', vi: 'Hoàn toàn không đắt (trả bằng tiền tiêu vặt)', ex: 'Die Party war gar nicht teuer.' },
+      { de: 'alles andere als gering (= sehr groß)', vi: 'Không hề ít (= rất lớn)', ex: 'Die Auswahl an Projekten ist alles andere als gering.' },
+      { de: 'einen guten Eindruck im Lebenslauf machen', vi: 'Tạo ấn tượng tốt trong hồ sơ xin việc', ex: 'Freiwilligenarbeit macht immer einen guten Eindruck.' },
+      { de: 'Helfer und Sponsoren werben', vi: 'Kêu gọi, tuyển thêm người giúp và nhà tài trợ', ex: 'Ich versuchte über Flyer Helfer zu werben.' },
+      { de: 'die Bevölkerung über Umweltschutz aufklären', vi: 'Tuyên truyền, thông tin cho người dân về bảo vệ môi trường', ex: 'Es ist wichtig, die Bevölkerung aufzuklären.' },
+      { de: 'eine Selbstverständlichkeit / ein Kulturschock', vi: 'Điều hiển nhiên / cú sốc văn hóa', ex: 'Viele europäische Selbstverständlichkeiten gibt es dort nicht.' },
+      { de: 'zu einem guten Zweck beitragen', vi: 'Đóng góp cho một mục đích tốt đẹp', ex: 'Es ist ein tolles Gefühl, zu einem guten Zweck beigetragen zu haben.' }
+    ];
+
+    // =========================================================================
+    // 3. STATE & STORAGE
+    // =========================================================================
+    const STORAGE_KEY = 'b1_hoeren_mt1_full_v3';
+
+    let state = {
+      role: 'student',
+      studentName: 'Học viên',
+      currentTab: 'exam',
+      currentTeil: 1,
+      examViewMode: 'standard', // 'standard' | 'deduction'
+      questionFilter: 'all',
+      answers: {},
+      flagged: [],
+      diagnoseAnswers: {},
+      errorCauses: {},
+      diagUI: {},
+      aiPlanHtml: '',
+      transcriptDone: {},
+      dictationQId: 1,
+      dictationMode: 'gaps',
+      dictationInputs: {},
+      sentences: [],
+      vocabScore: null,
+      submitted: false,
+      showAnswers: false,
+      showTranscript: false,
+      savedAudioLinks: { 1: '', 2: '', 3: '', 4: '' },
+      audioSources: { 1: '', 2: '', 3: '', 4: '' },
+      audioSpeed: 1.0,
+      loopA: null,
+      loopB: null,
+      customTimestamps: {},
+      geminiApiKey: ''
+    };
+
+    // =========================================================================
+    // 4. HELPERS (SAFE ESCAPING, GERMAN ANSWER NORMALIZATION, GOOGLE DRIVE URL)
+    // =========================================================================
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function normalizeGermanAnswer(str) {
+      return String(str ?? '')
+        .trim()
+        .toLowerCase()
+        .replace(/[.,!?;:"„“‚‘()]/g, '')
+        .replace(/ä/g, 'ae')
+        .replace(/ö/g, 'oe')
+        .replace(/ü/g, 'ue')
+        .replace(/ß/g, 'ss')
+        .replace(/\s+/g, ' ');
+    }
+
+    function isGermanMatch(userVal, targetVal) {
+      const uRaw = String(userVal ?? '').trim().toLowerCase().replace(/[.,!?;:"„“‚‘()]/g, '');
+      const tRaw = String(targetVal ?? '').trim().toLowerCase().replace(/[.,!?;:"„“‚‘()]/g, '');
+      if (!uRaw) return false;
+      return uRaw === tRaw || normalizeGermanAnswer(uRaw) === normalizeGermanAnswer(tRaw);
+    }
+
+    function resolvePlayableAudio(rawUrl) {
+      const url = String(rawUrl ?? '').trim();
+      if (!url) return { playUrl: '', isDrive: false, fileId: '' };
+      // Match Google Drive file IDs from /file/d/ID/... or ?id=ID
+      const driveMatch = url.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/) || url.match(/drive\.google\.com\/.*[?&]id=([a-zA-Z0-9_-]+)/);
+      if (driveMatch && driveMatch[1]) {
+        const fileId = driveMatch[1];
+        return {
+          playUrl: `https://drive.google.com/uc?export=download&id=${fileId}`,
+          isDrive: true,
+          fileId
+        };
+      }
+      return { playUrl: url, isDrive: false, fileId: '' };
+    }
+
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const colors = {
+        success: 'bg-emerald-600 text-white',
+        warn: 'bg-amber-500 text-white',
+        error: 'bg-rose-600 text-white',
+        info: 'bg-indigo-900 text-white'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto px-4 py-2.5 rounded-xl shadow-lg text-xs sm:text-sm font-bold transition-all duration-300 ${colors[type] || colors.info}`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(8px)';
+        setTimeout(() => el.remove(), 300);
+      }, 3200);
+    }
+
+    function saveState() {
+      try {
+        const toSave = { ...state };
+        // Do not persist temporary object URLs created from local file inputs
+        const cleanSources = { ...state.audioSources };
+        [1, 2, 3, 4].forEach(n => {
+          if (String(cleanSources[n]).startsWith('blob:')) cleanSources[n] = '';
+        });
+        toSave.audioSources = cleanSources;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(toSave));
+      } catch (e) {}
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          state = { ...state, ...parsed };
+          [1, 2, 3, 4].forEach(n => {
+            if (state.savedAudioLinks[n]) {
+              state.audioSources[n] = resolvePlayableAudio(state.savedAudioLinks[n]).playUrl;
+            }
+          });
+        }
+      } catch (e) {}
+    }
+
+    function calculateScore() {
+      return QUESTIONS.reduce((acc, q) => acc + (state.answers[q.id] === q.answer ? 1 : 0), 0);
+    }
+
+    function updateHeaderBadges() {
+      const score = calculateScore();
+      const pct = Math.round((score / 30) * 100);
+      const pill = document.getElementById('header-score-pill');
+      if (pill) {
+        pill.textContent = `Điểm: ${score}/30 (${pct}%)`;
+        pill.className = score >= 18
+          ? 'px-3 py-1.5 rounded-xl bg-emerald-500/25 border border-emerald-400/50 text-emerald-200 text-xs font-extrabold'
+          : 'px-3 py-1.5 rounded-xl bg-amber-400/20 border border-amber-300/40 text-amber-200 text-xs font-extrabold';
+      }
+      const dictBadge = document.getElementById('badge-dictation');
+      if (dictBadge) dictBadge.textContent = `${Object.keys(state.transcriptDone || {}).length}/30`;
+      const sentBadge = document.getElementById('badge-sentences');
+      if (sentBadge) sentBadge.textContent = `${(state.sentences || []).length}`;
+    }
+
+    // =========================================================================
+    // 5. AUDIO PLAYER & TIMESTAMPS
+    // =========================================================================
+    function getAudioEl() {
+      return document.getElementById('main-audio');
+    }
+
+    function syncAudioSourceForTeil(teil) {
+      const audio = getAudioEl();
+      const badge = document.getElementById('audio-teil-badge');
+      const status = document.getElementById('audio-status-msg');
+      if (badge) badge.textContent = `Teil ${teil}`;
+      if (!audio) return;
+
+      const src = state.audioSources[teil] || '';
+      if (audio.getAttribute('data-loaded-src') !== src) {
+        audio.src = src;
+        audio.setAttribute('data-loaded-src', src);
+        audio.playbackRate = state.audioSpeed || 1.0;
+      }
+      if (status) {
+        status.textContent = src ? 'Sẵn sàng phát' : 'Chưa gắn link MP3/Drive';
+      }
+    }
+
+    window.setAudioSpeed = function(spd) {
+      state.audioSpeed = spd;
+      const audio = getAudioEl();
+      if (audio) audio.playbackRate = spd;
+      document.querySelectorAll('.speed-btn').forEach(btn => {
+        const active = Number(btn.getAttribute('data-speed')) === spd;
+        btn.className = active
+          ? 'speed-btn px-2 py-1 rounded-lg text-[11px] font-extrabold bg-indigo-600 text-white border border-indigo-600'
+          : 'speed-btn px-2 py-1 rounded-lg text-[11px] font-bold border border-slate-200 hover:bg-indigo-50 text-slate-700';
+      });
+      saveState();
+    };
+
+    window.playQuestionSegment = function(qId) {
+      const q = QUESTIONS.find(x => x.id === qId);
+      if (!q) return;
+      if (state.currentTeil !== q.teil) {
+        state.currentTeil = q.teil;
+        syncAudioSourceForTeil(q.teil);
+      }
+      const audio = getAudioEl();
+      if (!audio || !audio.src) {
+        showToast('⚠️ Chưa gắn link Audio cho Teil ' + q.teil + '. Hãy bấm "🔗 Link Drive / MP3" ở thanh trên!', 'warn');
+        return;
+      }
+      const startSec = state.customTimestamps[qId] !== undefined ? Number(state.customTimestamps[qId]) : q.defaultStart;
+      audio.currentTime = Math.max(0, startSec);
+      audio.playbackRate = state.audioSpeed || 1.0;
+      audio.play().catch(() => {
+        showToast('❌ Không thể phát link này (có thể Google Drive chặn phát trực tiếp). Hãy tải file MP3 về máy và chọn file trực tiếp trong Cài đặt!', 'error');
+      });
+    };
+
+    window.playSegmentSlow = function(qId) {
+      setAudioSpeed(0.8);
+      playQuestionSegment(qId);
+    };
+
+    window.setLoopPoint = function(point) {
+      const audio = getAudioEl();
+      if (!audio) return;
+      const t = Math.floor(audio.currentTime);
+      if (point === 'A') {
+        state.loopA = t;
+        document.getElementById('btn-loop-a').textContent = `A: ${formatTime(t)}`;
+      } else {
+        state.loopB = t;
+        document.getElementById('btn-loop-b').textContent = `B: ${formatTime(t)}`;
+      }
+    };
+
+    window.clearLoop = function() {
+      state.loopA = null;
+      state.loopB = null;
+      document.getElementById('btn-loop-a').textContent = 'A: --';
+      document.getElementById('btn-loop-b').textContent = 'B: --';
+    };
+
+    function formatTime(sec) {
+      const m = Math.floor(sec / 60);
+      const s = Math.floor(sec % 60);
+      return `${m}:${s < 10 ? '0' : ''}${s}`;
+    }
+
+    // =========================================================================
+    // 6. GEMINI API HELPER (OPTIONAL API KEY)
+    // =========================================================================
+    async function callGeminiJSON(systemPrompt, userPrompt, schema) {
+      const apiKey = (state.geminiApiKey || '').trim();
+      if (!apiKey) {
+        throw new Error('NO_API_KEY');
+      }
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const payload = {
+        systemInstruction: { parts: [{ text: systemPrompt }] },
+        contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
+        generationConfig: {
+          responseMimeType: 'application/json',
+          responseSchema: schema
+        }
+      };
+
+      const resp = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      if (!resp.ok) throw new Error(`HTTP_${resp.status}`);
+      const data = await resp.json();
+      const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (!text) throw new Error('EMPTY_RESPONSE');
+      return JSON.parse(text);
+    }
+
+    // =========================================================================
+    // 7. NAVIGATION & ROLE CONTROLS
+    // =========================================================================
+    window.setRole = function(role) {
+      state.role = role;
+      document.getElementById('role-btn-student').className = role === 'student'
+        ? 'px-2.5 py-1 rounded-lg bg-amber-400 text-indigo-950 font-extrabold transition'
+        : 'px-2.5 py-1 rounded-lg text-white/80 hover:text-white transition';
+      document.getElementById('role-btn-teacher').className = role === 'teacher'
+        ? 'px-2.5 py-1 rounded-lg bg-amber-400 text-indigo-950 font-extrabold transition'
+        : 'px-2.5 py-1 rounded-lg text-white/80 hover:text-white transition';
+      saveState();
+      renderAll();
+    };
+
+    window.updateStudentName = function(val) {
+      state.studentName = val.trim() || 'Học viên';
+      saveState();
+    };
+
+    window.switchTab = function(tab) {
+      state.currentTab = tab;
+      ['exam', 'dictation', 'vocab', 'teacher'].forEach(t => {
+        const sec = document.getElementById(`tab-${t}`);
+        const btn = document.getElementById(`tab-btn-${t}`);
+        if (sec) sec.classList.toggle('hidden', t !== tab);
+        if (btn) {
+          btn.className = t === tab
+            ? 'px-3.5 py-1.5 rounded-xl text-xs font-extrabold bg-white text-indigo-950 shadow transition'
+            : 'px-3.5 py-1.5 rounded-xl text-xs font-bold text-lavender-100 hover:bg-white/15 transition';
+        }
+      });
+      saveState();
+      if (tab === 'dictation') renderDictationWorkspace();
+      if (tab === 'vocab') renderVocabTab();
+      if (tab === 'teacher') renderTeacherTab();
+    };
+
+    window.selectTeil = function(teil) {
+      state.currentTeil = teil;
+      syncAudioSourceForTeil(teil);
+      saveState();
+      renderExamTab();
+    };
+
+    window.setExamViewMode = function(mode) {
+      state.examViewMode = mode;
+      document.getElementById('mode-btn-standard').className = mode === 'standard'
+        ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white transition'
+        : 'px-3 py-1.5 rounded-lg text-xs font-bold text-indigo-800 hover:bg-white transition';
+      document.getElementById('mode-btn-deduction').className = mode === 'deduction'
+        ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white transition'
+        : 'px-3 py-1.5 rounded-lg text-xs font-bold text-indigo-800 hover:bg-white transition';
+      saveState();
+      renderQuestions();
+    };
+
+    window.setQuestionFilter = function(val) {
+      state.questionFilter = val;
+      renderQuestions();
+    };
+
+    window.toggleAnswers = function() {
+      state.showAnswers = !state.showAnswers;
+      renderQuestions();
+      renderNavigator();
+    };
+
+    window.toggleTranscript = function() {
+      state.showTranscript = !state.showTranscript;
+      renderQuestions();
+    };
+
+    window.submitExam = function() {
+      state.submitted = true;
+      state.showAnswers = true;
+      const score = calculateScore();
+      const pct = Math.round((score / 30) * 100);
+      showToast(`🎉 Đã chấm bài: ${score}/30 câu đúng (${pct}%) – ${score >= 18 ? 'ĐẠT chuẩn B1 (≥60%)' : 'Cần luyện thêm (<60%)'}`, score >= 18 ? 'success' : 'warn');
+      saveState();
+      updateHeaderBadges();
+      renderNavigator();
+      renderQuestions();
+    };
+
+    window.selectAnswer = function(qId, optKey) {
+      state.answers[qId] = optKey;
+      saveState();
+      updateHeaderBadges();
+      renderNavigator();
+      renderQuestions();
+    };
+
+    window.toggleFlagQuestion = function(qId) {
+      const idx = state.flagged.indexOf(qId);
+      if (idx >= 0) state.flagged.splice(idx, 1);
+      else state.flagged.push(qId);
+      saveState();
+      renderNavigator();
+      renderQuestions();
+    };
+
+    window.scrollToQuestion = function(qId) {
+      const q = QUESTIONS.find(x => x.id === qId);
+      if (q && q.teil !== state.currentTeil) {
+        selectTeil(q.teil);
+      }
+      setTimeout(() => {
+        const el = document.getElementById(`q-card-${qId}`);
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 60);
+    };
+
+    window.jumpToDictationHomework = function(qId) {
+      state.dictationQId = qId;
+      switchTab('dictation');
+    };
+
+    // =========================================================================
+    // 8. DEDUCTION EXERCISES & DASHBOARD
+    // =========================================================================
+    function getDiagUI(qId) {
+      if (!state.diagUI[qId]) {
+        state.diagUI[qId] = {
+          selectedLeft: null, matchedLefts: [], shuffledRight: null,
+          trapPicks: {}, trapChecked: false,
+          orderPicked: [], shuffledOrder: null, orderChecked: false,
+          gapValues: {}, gapChecked: false,
+          choicePick: null
+        };
+      }
+      return state.diagUI[qId];
+    }
+
+    function getStableShuffle(qId, len) {
+      const arr = Array.from({ length: len }, (_, i) => i);
+      let seed = qId * 9301 + 49297;
+      for (let i = arr.length - 1; i > 0; i--) {
+        seed = (seed * 9301 + 49297) % 233280;
+        const j = seed % (i + 1);
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      if (len > 1 && arr.every((v, idx) => v === idx)) {
+        [arr[0], arr[len - 1]] = [arr[len - 1], arr[0]];
+      }
+      return arr;
+    }
+
+    window.selectErrorCause = function(qId, causeId) {
+      if (state.errorCauses[qId] === causeId) delete state.errorCauses[qId];
+      else state.errorCauses[qId] = causeId;
+      saveState();
+      renderDeductionDashboard();
+      renderQuestions();
+    };
+
+    window.selectDiagChoice = function(qId, optKey) {
+      const diag = DIAGNOSE_DATA[qId];
+      const ui = getDiagUI(qId);
+      ui.choicePick = optKey;
+      if (optKey === diag.ans) {
+        state.diagnoseAnswers[qId] = 'solved';
+        showToast('🎯 Genau richtig! Đối chiếu ngay với đáp án bài chính nhé.', 'success');
+      } else {
+        showToast('❌ Noch nicht ganz – nghe lại đoạn đó ở tốc độ 0.8x nhé!', 'warn');
+      }
+      saveState();
+      renderDeductionDashboard();
+      renderQuestions();
+    };
+
+    window.onGapAudioInput = function(qId, idx, val) {
+      const ui = getDiagUI(qId);
+      ui.gapValues[idx] = val;
+    };
+
+    window.checkGapAudio = function(qId) {
+      const diag = DIAGNOSE_DATA[qId];
+      const ui = getDiagUI(qId);
+      ui.gapChecked = true;
+      const allOk = diag.blanks.every((target, idx) => isGermanMatch(ui.gapValues[idx], target));
+      if (allOk) {
+        state.diagnoseAnswers[qId] = 'solved';
+        showToast('👂 Super gehört! Tất cả từ khóa đều chính xác!', 'success');
+      } else {
+        showToast('💡 Gần đúng rồi! Bấm "Lösung zeigen" hoặc nghe chậm 0.8x thử lại nhé.', 'warn');
+      }
+      saveState();
+      renderDeductionDashboard();
+      renderQuestions();
+    };
+
+    window.revealGapAudio = function(qId) {
+      const diag = DIAGNOSE_DATA[qId];
+      const ui = getDiagUI(qId);
+      diag.blanks.forEach((target, idx) => { ui.gapValues[idx] = target; });
+      ui.gapChecked = true;
+      state.diagnoseAnswers[qId] = 'solved';
+      saveState();
+      renderDeductionDashboard();
+      renderQuestions();
+    };
+
+    window.clickMatchLeft = function(qId, leftIdx) {
+      const ui = getDiagUI(qId);
+      if (ui.matchedLefts.includes(leftIdx)) return;
+      ui.selectedLeft = (ui.selectedLeft === leftIdx) ? null : leftIdx;
+      renderQuestions();
+    };
+
+    window.clickMatchRight = function(qId, origIdx) {
+      const diag = DIAGNOSE_DATA[qId];
+      const ui = getDiagUI(qId);
+      if (ui.selectedLeft === null) {
+        showToast('👈 Chọn 1 cụm bên cột trái (Prüfungsfrage) trước nhé!', 'info');
+        return;
+      }
+      if (ui.selectedLeft === origIdx) {
+        if (!ui.matchedLefts.includes(origIdx)) ui.matchedLefts.push(origIdx);
+        ui.selectedLeft = null;
+        if (ui.matchedLefts.length === diag.pairs.length) {
+          state.diagnoseAnswers[qId] = 'solved';
+          showToast('🔁 Stark! Bạn đã bắt trọn tất cả các cặp Paraphrase!', 'success');
+          saveState();
+          renderDeductionDashboard();
+        }
+      } else {
+        showToast('❌ Chưa khớp nghĩa! Hãy đọc kỹ lại cặp từ đồng nghĩa nhé.', 'warn');
+        ui.selectedLeft = null;
+      }
+      renderQuestions();
+    };
+
+    window.classifyTrapCard = function(qId, itemIdx, pickBool) {
+      const ui = getDiagUI(qId);
+      ui.trapPicks[itemIdx] = pickBool;
+      ui.trapChecked = false;
+      renderQuestions();
+    };
+
+    window.checkTrapSpotter = function(qId) {
+      const diag = DIAGNOSE_DATA[qId];
+      const ui = getDiagUI(qId);
+      if (Object.keys(ui.trapPicks).length < diag.items.length) {
+        showToast('Hãy phân loại hết cả 3 thẻ trước khi kiểm tra nhé!', 'warn');
+        return;
+      }
+      ui.trapChecked = true;
+      const allOk = diag.items.every((it, idx) => ui.trapPicks[idx] === it.isYes);
+      if (allOk) {
+        state.diagnoseAnswers[qId] = 'solved';
+        showToast('🚨 Falle erkannt! Bạn đã tránh bẫy thành công!', 'success');
+      } else {
+        showToast('❌ Còn thẻ bị dính bẫy! Hãy xem lại thẻ màu đỏ nhé.', 'warn');
+      }
+      saveState();
+      renderDeductionDashboard();
+      renderQuestions();
+    };
+
+    window.clickOrderItem = function(qId, origIdx) {
+      const diag = DIAGNOSE_DATA[qId];
+      const ui = getDiagUI(qId);
+      if (ui.orderPicked.includes(origIdx)) return;
+      ui.orderPicked.push(origIdx);
+      if (ui.orderPicked.length === diag.correctOrder.length) {
+        ui.orderChecked = true;
+        const allOk = ui.orderPicked.every((val, pos) => val === pos);
+        if (allOk) {
+          state.diagnoseAnswers[qId] = 'solved';
+          showToast('🧩 Perfekte Reihenfolge! Đúng mạch thông tin rồi!', 'success');
+          saveState();
+          renderDeductionDashboard();
+        } else {
+          showToast('❌ Thứ tự chưa khớp! Bấm "Neu ordnen" để sắp xếp lại nhé.', 'warn');
+        }
+      }
+      renderQuestions();
+    };
+
+    window.resetOrderLogic = function(qId) {
+      const ui = getDiagUI(qId);
+      ui.orderPicked = [];
+      ui.orderChecked = false;
+      renderQuestions();
+    };
+
+    window.closeAiListeningPlan = function() {
+      state.aiPlanHtml = '';
+      saveState();
+      renderDeductionDashboard();
+    };
+
+    window.generateAiListeningPlan = async function() {
+      const btn = document.getElementById('btn-ai-listening-plan');
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = `<span class="inline-block w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></span> <span>AI đang phân tích...</span>`;
+      }
+
+      const wrongQs = QUESTIONS.filter(q => state.answers[q.id] && state.answers[q.id] !== q.answer)
+        .map(q => `Frage ${q.id} (Teil ${q.teil}: ${q.paraphrase})`);
+      const taggedList = Object.entries(state.errorCauses || {}).map(([qId, cId]) => {
+        const c = ERROR_CAUSES.find(x => x.id === cId);
+        return `Frage ${qId}: ${c ? c.de : cId}`;
+      });
+
+      const systemPrompt = 'Du bist ein erfahrener DaF-Lehrer für Zertifikat B1 Hören. Analysiere die Fehlerursachen eines Lernenden und erstelle einen motivierenden Trainingsplan in einfachem Deutsch (A2/B1) mit kurzen vietnamesischen Hilfen.';
+      const userPrompt = `Schüler-Ergebnis Modelltest 1 Hören:\n- Falsche Aufgaben: ${wrongQs.length ? wrongQs.join('; ') : 'Noch keine falschen Antworten eingetragen'}\n- Markierte Fehlerursachen: ${taggedList.length ? taggedList.join('; ') : 'Keine markiert'}\n- Gelöste Diagnose-Übungen: ${Object.values(state.diagnoseAnswers || {}).filter(v => v === 'solved').length}/30.\nErstelle eine kurze Diagnose, 3 konkrete Übungsschritte für diese Woche und 1 ermutigenden Satz auf Deutsch.`;
+
+      const schema = {
+        type: 'OBJECT',
+        properties: {
+          diagnosisDe: { type: 'STRING' },
+          diagnosisVi: { type: 'STRING' },
+          steps: {
+            type: 'ARRAY',
+            items: {
+              type: 'OBJECT',
+              properties: {
+                titleDe: { type: 'STRING' },
+                actionDe: { type: 'STRING' },
+                actionVi: { type: 'STRING' }
+              },
+              required: ['titleDe', 'actionDe', 'actionVi']
+            }
+          },
+          motivationDe: { type: 'STRING' }
+        },
+        required: ['diagnosisDe', 'diagnosisVi', 'steps', 'motivationDe']
+      };
+
+      try {
+        const res = await callGeminiJSON(systemPrompt, userPrompt, schema);
+        state.aiPlanHtml = `
+          <div class="flex items-center justify-between border-b border-lavender-100 pb-2">
+            <span class="font-extrabold text-indigo-950 text-sm">✨ Dein persönlicher Hör-Trainingsplan (AI-Empfehlung)</span>
+            <button onclick="closeAiListeningPlan()" class="text-xs text-slate-400 hover:text-rose-600 font-bold">✕ Đóng</button>
+          </div>
+          <p class="font-semibold text-indigo-900">🇩🇪 ${escapeHtml(res.diagnosisDe)}</p>
+          <p class="text-slate-600 text-xs">🇻🇳 ${escapeHtml(res.diagnosisVi)}</p>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5 pt-1">
+            ${(res.steps || []).slice(0, 3).map((st, idx) => `
+              <div class="p-3 rounded-xl bg-lavender-50 border border-lavender-200 space-y-1">
+                <div class="font-extrabold text-lavender-900 text-xs">${idx + 1}. ${escapeHtml(st.titleDe)}</div>
+                <div class="text-indigo-950 text-xs">${escapeHtml(st.actionDe)}</div>
+                <div class="text-slate-500 text-[11px]">${escapeHtml(st.actionVi)}</div>
+              </div>
+            `).join('')}
+          </div>
+          <div class="text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-2 rounded-xl">💪 ${escapeHtml(res.motivationDe)}</div>
+        `;
+        saveState();
+        renderDeductionDashboard();
+        showToast('✨ Đã tạo lộ trình cải thiện kỹ năng nghe cá nhân hóa!', 'success');
+      } catch (e) {
+        if (e.message === 'NO_API_KEY') {
+          showToast('⚠️ Hãy nhập Gemini API Key trong ⚙️ Cài đặt để dùng tính năng AI này!', 'warn');
+        } else {
+          showToast('❌ Không thể kết nối Gemini AI lúc này. Kiểm tra lại API Key nhé!', 'error');
+        }
+        renderDeductionDashboard();
+      }
+    };
+
+    function renderDeductionDashboard() {
+      const box = document.getElementById('deduction-dashboard');
+      if (!box) return;
+      if (state.examViewMode !== 'deduction') {
+        box.classList.add('hidden');
+        return;
+      }
+      box.classList.remove('hidden');
+
+      const solvedCount = Object.values(state.diagnoseAnswers || {}).filter(v => v === 'solved').length;
+      const counts = { miss: 0, literal: 0, paraphrase: 0, tone: 0 };
+      Object.values(state.errorCauses || {}).forEach(c => { if (counts[c] !== undefined) counts[c]++; });
+      const totalTagged = Object.values(counts).reduce((a, b) => a + b, 0);
+
+      let topCause = null;
+      if (totalTagged > 0) {
+        const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+        if (sorted[0][1] > 0) topCause = ERROR_CAUSES.find(x => x.id === sorted[0][0]);
+      }
+
+      box.innerHTML = `
+        <div class="bg-gradient-to-br from-indigo-950 via-indigo-900 to-lavender-900 text-white rounded-3xl p-4 sm:p-5 shadow-md border border-indigo-700 space-y-4">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-full bg-amber-400 text-indigo-950 text-[11px] font-extrabold uppercase">Hör-Diagnose & Training (Auf Deutsch)</span>
+                <span class="px-2.5 py-0.5 rounded-full bg-white/15 text-emerald-300 text-xs font-bold">✅ Hoàn thành: ${solvedCount}/30 bài tập</span>
+              </div>
+              <h3 class="font-extrabold text-base sm:text-lg mt-1">Chẩn đoán lỗi nghe & Luyện kỹ năng cải thiện sau tiết học</h3>
+              <p class="text-xs text-lavender-200 mt-0.5">Ở mỗi câu, hãy chọn <strong>nguyên nhân sai</strong> → làm <strong>bài tập tương tác bằng tiếng Đức</strong> (6 dạng không lặp lại) → tự suy ra đáp án bài chính.</p>
+            </div>
+            <button id="btn-ai-listening-plan" onclick="generateAiListeningPlan()" class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold text-xs shadow-sm transition flex items-center gap-1.5">
+              <span>✨ AI Tạo lộ trình cải thiện</span>
+            </button>
+          </div>
+
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+            ${ERROR_CAUSES.map(c => {
+              const cnt = counts[c.id];
+              const isTop = topCause && topCause.id === c.id;
+              return `
+                <div class="rounded-2xl p-3 border ${isTop ? 'bg-amber-400/20 border-amber-300' : 'bg-white/10 border-white/15'}">
+                  <div class="flex items-center justify-between">
+                    <span class="text-lg">${c.icon}</span>
+                    <span class="px-2 py-0.5 rounded-full text-xs font-extrabold ${cnt > 0 ? 'bg-amber-400 text-indigo-950' : 'bg-white/15 text-white/70'}">${cnt} câu</span>
+                  </div>
+                  <div class="font-bold text-xs mt-1.5 text-white">${c.de}</div>
+                  <div class="text-[11px] text-lavender-200 leading-tight mt-0.5">${c.vi}</div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+
+          ${topCause ? `
+            <div class="rounded-2xl bg-white/10 border border-emerald-400/40 p-3.5 text-xs space-y-1">
+              <div class="font-extrabold text-emerald-300">🎯 Điểm yếu lớn nhất hiện tại của bạn: ${topCause.icon} ${topCause.de}</div>
+              <p class="text-white font-medium">🇩🇪 <em>${topCause.tipDe}</em></p>
+              <p class="text-lavender-200">${topCause.tipVi}</p>
+            </div>
+          ` : `
+            <div class="rounded-2xl bg-white/5 border border-white/10 px-3.5 py-2.5 text-xs text-lavender-200">
+              💡 Hãy gắn nhãn nguyên nhân lỗi sai ở các câu bên dưới để hệ thống tự động thống kê điểm yếu kỹ năng nghe của bạn nhé!
+            </div>
+          `}
+
+          ${state.aiPlanHtml ? `<div class="rounded-2xl bg-white text-indigo-950 p-4 text-xs sm:text-sm space-y-2">${state.aiPlanHtml}</div>` : ''}
+        </div>
+      `;
+    }
+
+    function renderGermanDeductionWidget(q, userAns) {
+      const diag = DIAGNOSE_DATA[q.id];
+      if (!diag) return '';
+      const ui = getDiagUI(q.id);
+      const typeMeta = DIAGNOSE_TYPE_META[diag.type];
+      const isSolved = state.diagnoseAnswers[q.id] === 'solved';
+      const showComparison = isSolved || state.role === 'teacher';
+      const pickedCause = state.errorCauses[q.id];
+      const defaultCauseObj = ERROR_CAUSES.find(c => c.id === diag.defaultCause);
+
+      let exerciseBodyHtml = '';
+
+      if (diag.type === 'summary_choice' || diag.type === 'who_or_tone') {
+        exerciseBodyHtml = `
+          <div class="grid grid-cols-1 gap-2">
+            ${diag.options.map(o => {
+              const isPick = ui.choicePick === o.k;
+              const isOk = o.k === diag.ans;
+              let cls = 'bg-white border-indigo-200 text-slate-800 hover:border-indigo-500';
+              if ((isSolved || state.role === 'teacher') && isOk) cls = 'bg-emerald-50 border-emerald-500 text-emerald-950 font-bold';
+              else if (isPick && !isOk) cls = 'bg-rose-50 border-rose-500 text-rose-900 font-bold';
+              return `
+                <button onclick="selectDiagChoice(${q.id}, '${o.k}')" class="w-full text-left px-3.5 py-2.5 rounded-xl border-2 text-xs sm:text-sm transition flex items-center justify-between gap-2 ${cls}">
+                  <span><strong>${o.k})</strong> ${escapeHtml(o.l)}</span>
+                  ${(isSolved || state.role === 'teacher') && isOk ? '<span class="shrink-0 text-emerald-600 font-extrabold">✓ Richtig</span>' : ''}
+                  ${isPick && !isOk ? '<span class="shrink-0 text-rose-600 font-extrabold">✕ Falle</span>' : ''}
+                </button>
+              `;
+            }).join('')}
+          </div>
+        `;
+      } else if (diag.type === 'gap_audio') {
+        let renderedSentence = escapeHtml(diag.template);
+        diag.blanks.forEach((target, idx) => {
+          const val = ui.gapValues[idx] || '';
+          const isOk = isGermanMatch(val, target);
+          let inputCls = 'border-indigo-300 bg-white text-indigo-950';
+          if (ui.gapChecked) {
+            inputCls = isOk ? 'border-emerald-500 bg-emerald-50 text-emerald-900' : 'border-rose-500 bg-rose-50 text-rose-900';
+          }
+          const hint = (diag.hints && diag.hints[idx]) ? diag.hints[idx] : `${target[0]}…`;
+          const inpHtml = `<input type="text" value="${escapeHtml(val)}" placeholder="${escapeHtml(hint)}" oninput="onGapAudioInput(${q.id}, ${idx}, this.value)" style="width:${Math.max(110, target.length * 10)}px" class="inline-block mx-1 my-0.5 px-2.5 py-1 rounded-lg border-2 font-bold text-xs sm:text-sm focus:outline-none focus:border-indigo-600 ${inputCls}" />`;
+          renderedSentence = renderedSentence.replace(`{${idx}}`, inpHtml);
+        });
+        exerciseBodyHtml = `
+          <div class="bg-white p-3.5 rounded-xl border border-indigo-200 leading-9 text-xs sm:text-sm text-indigo-950 font-medium">
+            ${renderedSentence}
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="checkGapAudio(${q.id})" class="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs transition">✓ Prüfen (Kiểm tra)</button>
+            <button onclick="revealGapAudio(${q.id})" class="px-3 py-1.5 rounded-xl bg-white hover:bg-indigo-100 text-indigo-800 border border-indigo-200 font-bold text-xs transition">👁️ Lösung zeigen</button>
+          </div>
+        `;
+      } else if (diag.type === 'paraphrase_match') {
+        if (!ui.shuffledRight) ui.shuffledRight = getStableShuffle(q.id, diag.pairs.length);
+        exerciseBodyHtml = `
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div class="space-y-1.5">
+              <div class="text-[10px] font-extrabold uppercase text-indigo-700">1. In der Prüfungsfrage</div>
+              ${diag.pairs.map((p, idx) => {
+                const matched = ui.matchedLefts.includes(idx);
+                const selected = ui.selectedLeft === idx;
+                const cls = matched
+                  ? 'bg-emerald-50 border-emerald-500 text-emerald-900 font-bold'
+                  : selected
+                    ? 'bg-indigo-600 border-indigo-600 text-white font-bold shadow'
+                    : 'bg-white border-indigo-200 text-indigo-950 hover:border-indigo-500';
+                return `<button onclick="clickMatchLeft(${q.id}, ${idx})" class="w-full text-left px-3 py-2 rounded-xl border-2 text-xs transition flex items-center justify-between ${cls}"><span>${escapeHtml(p.l)}</span><span>${matched ? '✅' : selected ? '👉' : ''}</span></button>`;
+              }).join('')}
+            </div>
+            <div class="space-y-1.5">
+              <div class="text-[10px] font-extrabold uppercase text-lavender-700">2. Im Hörtext (Paraphrase)</div>
+              ${ui.shuffledRight.map(origIdx => {
+                const p = diag.pairs[origIdx];
+                const matched = ui.matchedLefts.includes(origIdx);
+                const cls = matched
+                  ? 'bg-emerald-50 border-emerald-500 text-emerald-900 font-bold'
+                  : 'bg-white border-lavender-200 text-slate-800 hover:border-lavender-500';
+                return `<button onclick="clickMatchRight(${q.id}, ${origIdx})" class="w-full text-left px-3 py-2 rounded-xl border-2 text-xs transition flex items-center justify-between ${cls}"><span>${escapeHtml(p.r)}</span><span>${matched ? '✅' : '🔗'}</span></button>`;
+              }).join('')}
+            </div>
+          </div>
+          <div class="text-[11px] text-indigo-700">Đã ghép: <strong>${ui.matchedLefts.length}/${diag.pairs.length}</strong> cặp đồng nghĩa.</div>
+        `;
+      } else if (diag.type === 'trap_spotter') {
+        exerciseBodyHtml = `
+          <div class="space-y-2">
+            ${diag.items.map((it, idx) => {
+              const pick = ui.trapPicks[idx];
+              const hasPick = pick !== undefined;
+              const isCorrect = ui.trapChecked && pick === it.isYes;
+              const isWrong = ui.trapChecked && pick !== it.isYes;
+              const cardBorder = isCorrect ? 'border-emerald-500 bg-emerald-50/60' : isWrong ? 'border-rose-500 bg-rose-50/60' : 'border-indigo-200 bg-white';
+              return `
+                <div class="p-3 rounded-xl border-2 ${cardBorder} flex flex-wrap items-center justify-between gap-2">
+                  <span class="text-xs sm:text-sm font-medium text-indigo-950 flex-1 min-w-[200px]">„${escapeHtml(it.text)}“</span>
+                  <div class="flex items-center gap-1.5">
+                    <button onclick="classifyTrapCard(${q.id}, ${idx}, true)" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${hasPick && pick === true ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-emerald-800 border-emerald-300 hover:bg-emerald-50'}">${diag.yesLabel}</button>
+                    <button onclick="classifyTrapCard(${q.id}, ${idx}, false)" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${hasPick && pick === false ? 'bg-rose-600 text-white border-rose-600' : 'bg-white text-rose-800 border-rose-300 hover:bg-rose-50'}">${diag.noLabel}</button>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+          <button onclick="checkTrapSpotter(${q.id})" class="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs transition">✓ Prüfen (Kiểm tra bẫy)</button>
+        `;
+      } else if (diag.type === 'order_logic') {
+        if (!ui.shuffledOrder) ui.shuffledOrder = getStableShuffle(q.id, diag.correctOrder.length);
+        exerciseBodyHtml = `
+          <div class="space-y-2">
+            ${ui.shuffledOrder.map(origIdx => {
+              const text = diag.correctOrder[origIdx].replace(/^\d+\.\s*/, '');
+              const pos = ui.orderPicked.indexOf(origIdx);
+              const isPicked = pos >= 0;
+              const isRightPos = ui.orderChecked && pos === origIdx;
+              const isWrongPos = ui.orderChecked && pos !== origIdx;
+              const cls = isRightPos
+                ? 'bg-emerald-50 border-emerald-500 text-emerald-950 font-bold'
+                : isWrongPos
+                  ? 'bg-rose-50 border-rose-500 text-rose-900 font-bold'
+                  : isPicked
+                    ? 'bg-indigo-100 border-indigo-500 text-indigo-950 font-bold'
+                    : 'bg-white border-indigo-200 text-slate-800 hover:border-indigo-500';
+              return `
+                <button onclick="clickOrderItem(${q.id}, ${origIdx})" class="w-full text-left px-3.5 py-2.5 rounded-xl border-2 text-xs sm:text-sm transition flex items-center gap-3 ${cls}">
+                  <span class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-extrabold shrink-0 ${isPicked ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-500'}">${isPicked ? pos + 1 : '?'}</span>
+                  <span>${escapeHtml(text)}</span>
+                </button>
+              `;
+            }).join('')}
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] text-indigo-700">Bấm lần lượt từng thẻ theo đúng trình tự 1 → 2 → 3.</span>
+            <button onclick="resetOrderLogic(${q.id})" class="px-3 py-1 rounded-lg bg-white hover:bg-indigo-100 text-indigo-800 border border-indigo-200 font-bold text-xs">↺ Neu ordnen</button>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="mt-4 rounded-2xl border-2 ${isSolved ? 'border-emerald-300 bg-emerald-50/30' : 'border-indigo-300 bg-indigo-50/60'} p-4 space-y-3.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="px-2.5 py-0.5 rounded-full bg-indigo-600 text-white text-[11px] font-extrabold">${typeMeta.badge}</span>
+              <span class="text-[11px] font-semibold text-indigo-800">${typeMeta.label}</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button onclick="playSegmentSlow(${q.id})" class="px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 text-[11px] font-bold transition">🐢 0.8x hören</button>
+              <button onclick="playQuestionSegment(${q.id})" class="px-2.5 py-1 rounded-lg bg-white hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-[11px] font-bold transition">▶ 1.0x hören</button>
+            </div>
+          </div>
+
+          <div class="bg-white/90 rounded-xl p-2.5 border border-indigo-100 space-y-1.5">
+            <div class="flex flex-wrap items-center justify-between gap-1 text-[11px]">
+              <span class="font-extrabold text-indigo-950">🔎 Warum war ich unsicher / falsch? <span class="font-normal text-slate-500">(Đánh dấu lỗi để nhận mẹo cải thiện)</span></span>
+              <span class="text-lavender-700 font-semibold">Lỗi phổ biến câu này: ${defaultCauseObj.icon} ${defaultCauseObj.de}</span>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              ${ERROR_CAUSES.map(c => {
+                const active = pickedCause === c.id;
+                return `
+                  <button onclick="selectErrorCause(${q.id}, '${c.id}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${active ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm' : 'bg-slate-50 hover:bg-indigo-50 text-slate-700 border-slate-200'}">
+                    ${c.icon} ${c.de}
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <div class="space-y-2.5">
+            <p class="font-bold text-indigo-950 text-xs sm:text-sm">🇩🇪 ${escapeHtml(diag.promptDe)}</p>
+            ${exerciseBodyHtml}
+          </div>
+
+          ${showComparison ? `
+            <div class="pt-3 border-t border-indigo-200 grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+              <div class="bg-white p-3.5 rounded-xl border border-emerald-200 space-y-1.5">
+                <div class="font-extrabold text-emerald-800 uppercase text-[11px]">👉 Fazit & Vergleich (Đối chiếu bài chính)</div>
+                <p class="text-indigo-950 font-medium leading-relaxed">${escapeHtml(diag.deductionDe)}</p>
+                <div class="pt-1 text-slate-600">
+                  <strong>Bài chính Câu ${q.id}:</strong> Đáp án đúng là <span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-extrabold">${q.answer}</span>
+                  ${userAns ? (userAns === q.answer ? ' • ✅ Bạn chọn đúng!' : ` • ❌ Bạn chọn <strong>${escapeHtml(userAns)}</strong>`) : ''}
+                </div>
+              </div>
+              <div class="bg-amber-50/90 p-3.5 rounded-xl border border-amber-200 space-y-1.5 flex flex-col justify-between">
+                <div>
+                  <div class="font-extrabold text-amber-900 uppercase text-[11px]">💡 Hör-Strategie für das nächste Mal</div>
+                  <p class="text-amber-950 leading-relaxed mt-0.5">${escapeHtml(diag.strategyDe)}</p>
+                </div>
+                <div class="pt-1.5 flex flex-wrap gap-1.5">
+                  <button onclick="jumpToDictationHomework(${q.id})" class="px-2.5 py-1 rounded-lg bg-lavender-600 hover:bg-lavender-700 text-white font-bold text-[11px]">🏠 Chép Transcript câu ${q.id} →</button>
+                </div>
+              </div>
+            </div>
+          ` : '<p class="text-[11px] text-indigo-700 italic">👆 Hoàn thành bài tập tiếng Đức ở trên để mở khóa phần <strong>Đối chiếu bài chính & Chiến thuật nghe</strong>!</p>'}
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 9. RENDER EXAM TAB
+    // =========================================================================
+    function renderNavigator() {
+      const nav = document.getElementById('question-navigator');
+      if (!nav) return;
+      nav.innerHTML = QUESTIONS.map(q => {
+        const ans = state.answers[q.id];
+        const isCurrentTeil = q.teil === state.currentTeil;
+        const isFlagged = state.flagged.includes(q.id);
+        let cls = 'bg-slate-100 text-slate-600 border-slate-200 hover:bg-indigo-50';
+        if (state.showAnswers) {
+          if (ans === q.answer) cls = 'bg-emerald-500 text-white border-emerald-600';
+          else if (ans) cls = 'bg-rose-500 text-white border-rose-600';
+          else cls = 'bg-amber-100 text-amber-900 border-amber-300';
+        } else if (ans) {
+          cls = 'bg-indigo-600 text-white border-indigo-600';
+        }
+        return `
+          <button onclick="scrollToQuestion(${q.id})" class="relative w-8 h-8 rounded-xl border text-xs font-extrabold transition ${cls} ${isCurrentTeil ? 'ring-2 ring-amber-400 ring-offset-1' : ''}">
+            ${q.id}
+            ${isFlagged ? '<span class="absolute -top-1 -right-1 text-[9px]">⭐</span>' : ''}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderExamTab() {
+      [1, 2, 3, 4].forEach(t => {
+        const btn = document.getElementById(`teil-btn-${t}`);
+        if (btn) {
+          btn.className = t === state.currentTeil
+            ? 'px-3.5 py-2 rounded-xl text-xs font-extrabold bg-indigo-950 text-white shadow transition'
+            : 'px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-indigo-50 transition';
+        }
+      });
+
+      const info = TEIL_INFO[state.currentTeil];
+      const instEl = document.getElementById('teil-instruction');
+      if (instEl) instEl.innerHTML = `<div class="font-extrabold text-indigo-950 mb-1">${info.title}</div><div>${info.instruction}</div>`;
+
+      const exBox = document.getElementById('beispiel-box');
+      if (exBox) {
+        if (info.beispielHtml) {
+          exBox.innerHTML = info.beispielHtml;
+          exBox.classList.remove('hidden');
+        } else {
+          exBox.classList.add('hidden');
+        }
+      }
+
+      renderNavigator();
+      renderQuestions();
+    }
+
+    function renderQuestions() {
+      renderDeductionDashboard();
+      const container = document.getElementById('questions-container');
+      if (!container) return;
+
+      let qs = QUESTIONS.filter(q => q.teil === state.currentTeil);
+      if (state.questionFilter === 'wrong') {
+        qs = qs.filter(q => state.answers[q.id] && state.answers[q.id] !== q.answer);
+      } else if (state.questionFilter === 'flagged') {
+        qs = qs.filter(q => state.flagged.includes(q.id));
+      }
+
+      if (qs.length === 0) {
+        container.innerHTML = `<div class="bg-white rounded-3xl p-8 text-center text-slate-500 text-sm border border-lavender-200">Không có câu hỏi nào khớp với bộ lọc hiện tại.</div>`;
+        return;
+      }
+
+      container.innerHTML = qs.map(q => {
+        const userAns = state.answers[q.id];
+        const isFlagged = state.flagged.includes(q.id);
+        const showAns = state.showAnswers || state.role === 'teacher';
+        const deductionHtml = (state.examViewMode === 'deduction') ? renderGermanDeductionWidget(q, userAns) : '';
+
+        return `
+          <div id="q-card-${q.id}" class="bg-white rounded-3xl p-4 sm:p-5 shadow-sm border border-lavender-200 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="px-2.5 py-1 rounded-xl bg-indigo-950 text-white text-xs font-extrabold">Câu ${q.id}</span>
+                ${q.textGroup ? `<span class="px-2 py-0.5 rounded-lg bg-lavender-100 text-lavender-900 text-[11px] font-bold">${q.textGroup}</span>` : ''}
+                ${showAns ? (userAns === q.answer
+                  ? '<span class="px-2 py-0.5 rounded-lg bg-emerald-100 text-emerald-800 text-[11px] font-extrabold">✓ Đúng</span>'
+                  : userAns
+                    ? '<span class="px-2 py-0.5 rounded-lg bg-rose-100 text-rose-800 text-[11px] font-extrabold">✕ Sai</span>'
+                    : '<span class="px-2 py-0.5 rounded-lg bg-amber-100 text-amber-800 text-[11px] font-bold">Chưa chọn</span>') : ''}
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button onclick="playQuestionSegment(${q.id})" class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-800 text-xs font-bold transition" title="Phát đoạn audio câu ${q.id}">▶ Nghe đoạn</button>
+                <button onclick="toggleFlagQuestion(${q.id})" class="px-2.5 py-1 rounded-lg border text-xs font-bold transition ${isFlagged ? 'bg-amber-100 border-amber-300 text-amber-900' : 'bg-white border-slate-200 text-slate-500 hover:bg-slate-50'}">${isFlagged ? '⭐ Đã đánh dấu' : '☆ Đánh dấu'}</button>
+              </div>
+            </div>
+
+            <p class="font-bold text-indigo-950 text-sm sm:text-base">${escapeHtml(q.question)}</p>
+
+            <div class="grid grid-cols-1 ${q.type === 'rf' ? 'sm:grid-cols-2' : 'sm:grid-cols-3'} gap-2">
+              ${q.options.map(opt => {
+                const isSelected = userAns === opt.k;
+                const isCorrectOpt = opt.k === q.answer;
+                let cls = 'bg-slate-50 border-slate-200 text-slate-800 hover:border-indigo-400';
+                if (showAns) {
+                  if (isCorrectOpt) cls = 'bg-emerald-50 border-emerald-500 text-emerald-950 font-bold';
+                  else if (isSelected && !isCorrectOpt) cls = 'bg-rose-50 border-rose-500 text-rose-900 font-bold';
+                } else if (isSelected) {
+                  cls = 'bg-indigo-600 border-indigo-600 text-white font-bold shadow-sm';
+                }
+                return `
+                  <button onclick="selectAnswer(${q.id}, '${opt.k}')" class="text-left px-3.5 py-2.5 rounded-xl border-2 text-xs sm:text-sm transition flex items-center justify-between gap-2 ${cls}">
+                    <span>${q.type === 'abc' ? `<strong>${opt.k})</strong> ` : ''}${escapeHtml(opt.l)}</span>
+                    ${showAns && isCorrectOpt ? '<span class="text-emerald-600 font-extrabold">✓</span>' : ''}
+                  </button>
+                `;
+              }).join('')}
+            </div>
+
+            ${showAns ? `
+              <div class="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-3 text-xs text-emerald-950 space-y-1">
+                <div><strong>💡 Giải thích:</strong> ${escapeHtml(q.explanationVi)}</div>
+                <div class="text-indigo-800"><strong>🔁 Paraphrase:</strong> ${escapeHtml(q.paraphrase)}</div>
+              </div>
+            ` : ''}
+
+            ${state.showTranscript ? `
+              <div class="bg-lavender-50 border border-lavender-200 rounded-2xl p-3 text-xs text-indigo-950 space-y-1">
+                <div class="font-extrabold text-lavender-900 uppercase text-[11px]">📄 Transkription (Câu ${q.id})</div>
+                <p class="leading-relaxed">${escapeHtml(q.transcript)}</p>
+              </div>
+            ` : ''}
+
+            ${deductionHtml}
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 10. TAB 2: DICTATION (CHÉP TRANSCRIPT)
+    // =========================================================================
+    window.selectDictationQ = function(qId) {
+      state.dictationQId = qId;
+      saveState();
+      renderDictationWorkspace();
+    };
+
+    window.setDictationMode = function(mode) {
+      state.dictationMode = mode;
+      saveState();
+      renderDictationWorkspace();
+    };
+
+    window.onDictationGapChange = function(qId, idx, val) {
+      if (!state.dictationInputs[qId]) state.dictationInputs[qId] = {};
+      state.dictationInputs[qId][idx] = val;
+    };
+
+    window.checkDictationGaps = function(qId) {
+      const q = QUESTIONS.find(x => x.id === qId);
+      if (!q) return;
+      const inputs = state.dictationInputs[qId] || {};
+      let okCount = 0;
+      q.dictationBlanks.forEach((b, idx) => {
+        if (isGermanMatch(inputs[idx], b)) okCount++;
+      });
+      const acc = Math.round((okCount / q.dictationBlanks.length) * 100);
+      state.transcriptDone[qId] = { accuracy: acc, mode: 'gaps', completedAt: Date.now() };
+      saveState();
+      updateHeaderBadges();
+      renderDictationWorkspace();
+      showToast(`✍️ Kết quả chép câu ${qId}: ${okCount}/${q.dictationBlanks.length} từ đúng (${acc}%)`, acc === 100 ? 'success' : 'warn');
+    };
+
+    window.revealDictationGaps = function(qId) {
+      const q = QUESTIONS.find(x => x.id === qId);
+      if (!q) return;
+      state.dictationInputs[qId] = {};
+      q.dictationBlanks.forEach((b, idx) => { state.dictationInputs[qId][idx] = b; });
+      state.transcriptDone[qId] = { accuracy: 100, mode: 'gaps', completedAt: Date.now() };
+      saveState();
+      updateHeaderBadges();
+      renderDictationWorkspace();
+    };
+
+    window.checkDictationFull = function(qId) {
+      const q = QUESTIONS.find(x => x.id === qId);
+      const area = document.getElementById('dictation-full-textarea');
+      if (!q || !area) return;
+      const userWords = normalizeGermanAnswer(area.value).split(' ').filter(Boolean);
+      const targetWords = normalizeGermanAnswer(q.transcript).split(' ').filter(Boolean);
+      if (userWords.length === 0) {
+        showToast('Hãy nghe và gõ lại đoạn văn trước khi kiểm tra nhé!', 'warn');
+        return;
+      }
+      let matched = 0;
+      const targetSet = new Set(targetWords);
+      userWords.forEach(w => { if (targetSet.has(w)) matched++; });
+      const acc = Math.min(100, Math.round((matched / targetWords.length) * 100));
+      state.transcriptDone[qId] = { accuracy: acc, mode: 'full', completedAt: Date.now() };
+      saveState();
+      updateHeaderBadges();
+      renderDictationWorkspace();
+      showToast(`✍️ Độ khớp từ khóa đoạn ${qId}: ${acc}%`, acc >= 75 ? 'success' : 'warn');
+    };
+
+    function renderDictationWorkspace() {
+      const sel = document.getElementById('dictation-q-select');
+      if (sel) {
+        sel.innerHTML = QUESTIONS.map(q => {
+          const done = state.transcriptDone[q.id];
+          return `<option value="${q.id}" ${q.id === state.dictationQId ? 'selected' : ''}>Câu ${q.id} (Teil ${q.teil}) ${done ? `✅ ${done.accuracy}%` : ''}</option>`;
+        }).join('');
+      }
+
+      document.getElementById('dict-mode-gaps').className = state.dictationMode === 'gaps'
+        ? 'px-3 py-1 rounded-lg bg-indigo-600 text-white transition'
+        : 'px-3 py-1 rounded-lg text-slate-600 hover:bg-white transition';
+      document.getElementById('dict-mode-full').className = state.dictationMode === 'full'
+        ? 'px-3 py-1 rounded-lg bg-indigo-600 text-white transition'
+        : 'px-3 py-1 rounded-lg text-slate-600 hover:bg-white transition';
+
+      const q = QUESTIONS.find(x => x.id === state.dictationQId) || QUESTIONS[0];
+      const box = document.getElementById('dictation-workspace');
+      if (!box) return;
+
+      const done = state.transcriptDone[q.id];
+      const inputs = state.dictationInputs[q.id] || {};
+
+      let bodyHtml = '';
+      if (state.dictationMode === 'gaps') {
+        let tpl = escapeHtml(q.dictationTemplate);
+        q.dictationBlanks.forEach((b, idx) => {
+          const val = inputs[idx] || '';
+          const ok = isGermanMatch(val, b);
+          const borderCls = done ? (ok ? 'border-emerald-500 bg-emerald-50 text-emerald-900' : 'border-rose-400 bg-rose-50 text-rose-900') : 'border-indigo-300 bg-white';
+          const inp = `<input type="text" value="${escapeHtml(val)}" placeholder="${escapeHtml(b[0])}…" oninput="onDictationGapChange(${q.id}, ${idx}, this.value)" style="width:${Math.max(110, b.length * 10)}px" class="inline-block mx-1 my-1 px-2.5 py-1 rounded-lg border-2 font-bold text-sm focus:outline-none focus:border-indigo-600 ${borderCls}" />`;
+          tpl = tpl.replace(`{${idx}}`, inp);
+        });
+        bodyHtml = `
+          <div class="bg-lavender-50/70 p-4 rounded-2xl border border-lavender-200 leading-9 text-sm sm:text-base font-medium text-indigo-950">
+            ${tpl}
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="checkDictationGaps(${q.id})" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold">✓ Kiểm tra đáp án</button>
+            <button onclick="revealDictationGaps(${q.id})" class="px-4 py-2 rounded-xl bg-white hover:bg-indigo-50 text-indigo-800 border border-indigo-200 text-xs font-bold">👁️ Hiện từ khóa</button>
+          </div>
+        `;
+      } else {
+        bodyHtml = `
+          <textarea id="dictation-full-textarea" rows="4" placeholder="Nghe đoạn audio câu ${q.id} và chép lại toàn bộ câu tiếng Đức..." class="w-full p-3.5 rounded-2xl border-2 border-indigo-200 text-sm focus:outline-none focus:border-indigo-600"></textarea>
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="checkDictationFull(${q.id})" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold">✓ Chấm độ chính xác</button>
+            <button onclick="document.getElementById('full-transcript-reveal').classList.toggle('hidden')" class="px-4 py-2 rounded-xl bg-white hover:bg-indigo-50 text-indigo-800 border border-indigo-200 text-xs font-bold">👁️ Xem bản gốc</button>
+          </div>
+          <div id="full-transcript-reveal" class="hidden p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs sm:text-sm text-emerald-950 leading-relaxed">
+            <strong>Bản gốc:</strong> ${escapeHtml(q.transcript)}
+          </div>
+        `;
+      }
+
+      box.innerHTML = `
+        <div class="space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-indigo-50 p-3 rounded-2xl border border-indigo-100">
+            <div class="text-xs font-bold text-indigo-950">Câu ${q.id} (Teil ${q.teil}): ${escapeHtml(q.question)}</div>
+            <div class="flex items-center gap-1.5">
+              <button onclick="playSegmentSlow(${q.id})" class="px-3 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 text-xs font-bold">🐢 Nghe chậm 0.8x</button>
+              <button onclick="playQuestionSegment(${q.id})" class="px-3 py-1.5 rounded-xl bg-white hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-bold">▶ Nghe 1.0x</button>
+            </div>
+          </div>
+          ${bodyHtml}
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 11. TAB 3: VOCAB & AI SENTENCES
+    // =========================================================================
+    function renderVocabTab() {
+      const listEl = document.getElementById('vocab-list-container');
+      if (listEl) {
+        listEl.innerHTML = VOCAB_ITEMS.map(v => `
+          <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 space-y-1">
+            <div class="font-extrabold text-xs sm:text-sm text-indigo-950">🇩🇪 ${escapeHtml(v.de)}</div>
+            <div class="text-xs font-semibold text-emerald-700">🇻🇳 ${escapeHtml(v.vi)}</div>
+            <div class="text-[11px] text-slate-600 italic">„${escapeHtml(v.ex)}“</div>
+          </div>
+        `).join('');
+      }
+
+      const sel = document.getElementById('sentence-phrase-select');
+      if (sel && sel.options.length === 0) {
+        sel.innerHTML = VOCAB_ITEMS.map(v => `<option value="${escapeHtml(v.de)}">${escapeHtml(v.de)}</option>`).join('');
+      }
+      renderSavedSentences();
+    }
+
+    window.startVocabQuiz = function() {
+      const box = document.getElementById('vocab-quiz-box');
+      if (!box) return;
+      box.classList.remove('hidden');
+      const idx = Math.floor(Math.random() * VOCAB_ITEMS.length);
+      const target = VOCAB_ITEMS[idx];
+      const others = VOCAB_ITEMS.filter((_, i) => i !== idx).sort(() => 0.5 - Math.random()).slice(0, 2);
+      const choices = [target, ...others].sort(() => 0.5 - Math.random());
+
+      box.innerHTML = `
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-extrabold text-indigo-900">🎯 Nghĩa của cụm: „${escapeHtml(target.de)}“ là gì?</span>
+          <button onclick="document.getElementById('vocab-quiz-box').classList.add('hidden')" class="text-xs text-slate-400 hover:text-rose-600 font-bold">✕</button>
+        </div>
+        <div class="grid grid-cols-1 gap-1.5">
+          ${choices.map(c => `
+            <button onclick="answerVocabQuiz('${escapeHtml(c.vi)}', '${escapeHtml(target.vi)}')" class="text-left px-3 py-2 rounded-xl bg-white border border-indigo-200 hover:border-indigo-500 text-xs font-semibold text-slate-800">
+              ${escapeHtml(c.vi)}
+            </button>
+          `).join('')}
+        </div>
+      `;
+    };
+
+    window.answerVocabQuiz = function(picked, correct) {
+      if (picked === correct) {
+        state.vocabScore = (state.vocabScore || 0) + 1;
+        saveState();
+        showToast('✅ Chính xác! +1 điểm từ vựng.', 'success');
+        startVocabQuiz();
+      } else {
+        showToast('❌ Chưa đúng rồi, thử lại nhé!', 'warn');
+      }
+    };
+
+    window.gradeUserSentence = async function() {
+      const phrase = document.getElementById('sentence-phrase-select')?.value || '';
+      const sentence = (document.getElementById('sentence-user-input')?.value || '').trim();
+      if (!sentence) {
+        showToast('Hãy nhập một câu tiếng Đức trước khi chấm nhé!', 'warn');
+        return;
+      }
+
+      const btn = document.getElementById('btn-grade-sentence');
+      if (btn) { btn.disabled = true; btn.textContent = 'Đang chấm...'; }
+
+      const systemPrompt = 'Du bist ein freundlicher DaF-Lehrer (Niveau A2/B1). Korrigiere den deutschen Satz eines Lernenden und erkläre kurz auf Deutsch und Vietnamesisch.';
+      const userPrompt = `Vorgegebener Ausdruck: "${phrase}"\nSatz des Lernenden: "${sentence}"\nBewerte von 0 bis 10 Punkten, korrigiere den Satz falls nötig und gib kurzes Feedback.`;
+      const schema = {
+        type: 'OBJECT',
+        properties: {
+          score: { type: 'INTEGER' },
+          isCorrect: { type: 'BOOLEAN' },
+          correctedSentence: { type: 'STRING' },
+          feedbackDe: { type: 'STRING' },
+          feedbackVi: { type: 'STRING' }
+        },
+        required: ['score', 'isCorrect', 'correctedSentence', 'feedbackDe', 'feedbackVi']
+      };
+
+      try {
+        const res = await callGeminiJSON(systemPrompt, userPrompt, schema);
+        state.sentences.unshift({
+          id: Date.now(),
+          phrase,
+          sentence,
+          score: res.score,
+          isCorrect: res.isCorrect,
+          correctedSentence: res.correctedSentence,
+          feedbackDe: res.feedbackDe,
+          feedbackVi: res.feedbackVi,
+          createdAt: Date.now()
+        });
+        document.getElementById('sentence-user-input').value = '';
+        saveState();
+        updateHeaderBadges();
+        renderSavedSentences();
+        showToast(`✨ AI đã chấm: ${res.score}/10 điểm!`, res.score >= 7 ? 'success' : 'info');
+      } catch (e) {
+        if (e.message === 'NO_API_KEY') {
+          // Offline fallback check
+          const hasCap = /^[A-ZÄÖÜ]/.test(sentence);
+          const hasEnd = /[.!?]$/.test(sentence);
+          const score = (hasCap && hasEnd && sentence.split(' ').length >= 4) ? 8 : 5;
+          state.sentences.unshift({
+            id: Date.now(),
+            phrase,
+            sentence,
+            score,
+            isCorrect: score >= 7,
+            correctedSentence: sentence,
+            feedbackDe: 'Offline-Check: Achte auf Großschreibung am Satzanfang und Punkt am Ende.',
+            feedbackVi: 'Kiểm tra cơ bản (chưa gắn Gemini API Key): Hãy gắn API Key trong Cài đặt để AI sửa ngữ pháp chi tiết.',
+            createdAt: Date.now()
+          });
+          document.getElementById('sentence-user-input').value = '';
+          saveState();
+          updateHeaderBadges();
+          renderSavedSentences();
+          showToast('💡 Đã lưu câu (Chế độ Offline). Gắn Gemini API Key để chấm sâu hơn!', 'info');
+        } else {
+          showToast('❌ Lỗi kết nối Gemini AI. Kiểm tra lại API Key nhé!', 'error');
+        }
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = '✨ Chấm câu ngay'; }
+      }
+    };
+
+    function renderSavedSentences() {
+      const countEl = document.getElementById('saved-sentences-count');
+      const listEl = document.getElementById('saved-sentences-list');
+      if (countEl) countEl.textContent = String((state.sentences || []).length);
+      if (!listEl) return;
+
+      if (!state.sentences || state.sentences.length === 0) {
+        listEl.innerHTML = `<div class="text-xs text-slate-400 italic p-3 text-center">Chưa có câu nào được lưu.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = state.sentences.map(s => `
+        <div class="p-3 rounded-2xl border ${s.score >= 7 ? 'border-emerald-200 bg-emerald-50/40' : 'border-amber-200 bg-amber-50/40'} space-y-1 text-xs">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-indigo-900">Cụm: ${escapeHtml(s.phrase)}</span>
+            <span class="px-2 py-0.5 rounded-full font-extrabold ${s.score >= 7 ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${s.score}/10</span>
+          </div>
+          <div class="text-slate-800"><strong>Bạn viết:</strong> ${escapeHtml(s.sentence)}</div>
+          ${s.correctedSentence && s.correctedSentence !== s.sentence ? `<div class="text-emerald-800"><strong>Sửa lại:</strong> ${escapeHtml(s.correctedSentence)}</div>` : ''}
+          <div class="text-slate-600">${escapeHtml(s.feedbackVi)}</div>
+        </div>
+      `).join('');
+    }
+
+    // =========================================================================
+    // 12. TAB 4: TEACHER / PROGRESS & EXPORT
+    // =========================================================================
+    function renderTeacherTab() {
+      const el = document.getElementById('teacher-summary-dashboard');
+      if (!el) return;
+
+      const score = calculateScore();
+      const diagCount = Object.values(state.diagnoseAnswers || {}).filter(v => v === 'solved').length;
+      const dictCount = Object.keys(state.transcriptDone || {}).length;
+      const sentCount = (state.sentences || []).length;
+
+      const causeCounts = { miss: 0, literal: 0, paraphrase: 0, tone: 0 };
+      Object.values(state.errorCauses || {}).forEach(c => { if (causeCounts[c] !== undefined) causeCounts[c]++; });
+
+      el.innerHTML = `
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200">
+            <div class="text-xs font-bold text-emerald-800">🎯 Điểm nghe chính thức</div>
+            <div class="text-2xl font-black text-emerald-950 mt-1">${score}/30 <span class="text-sm font-bold">(${Math.round((score / 30) * 100)}%)</span></div>
+          </div>
+          <div class="p-4 rounded-2xl bg-indigo-50 border border-indigo-200">
+            <div class="text-xs font-bold text-indigo-800">🧠 Bài tập suy luận</div>
+            <div class="text-2xl font-black text-indigo-950 mt-1">${diagCount}/30</div>
+          </div>
+          <div class="p-4 rounded-2xl bg-lavender-50 border border-lavender-200">
+            <div class="text-xs font-bold text-lavender-800">✍️ Chép Transcript</div>
+            <div class="text-2xl font-black text-lavender-950 mt-1">${dictCount}/30</div>
+          </div>
+          <div class="p-4 rounded-2xl bg-amber-50 border border-amber-200">
+            <div class="text-xs font-bold text-amber-800">🤖 Đặt câu Redemittel</div>
+            <div class="text-2xl font-black text-amber-950 mt-1">${sentCount} câu</div>
+          </div>
+        </div>
+
+        <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200 space-y-2.5">
+          <h3 class="font-extrabold text-sm text-indigo-950">🧠 Hồ sơ nguyên nhân lỗi nghe (Hör-Fehlerprofil) – ${escapeHtml(state.studentName)}</h3>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            ${ERROR_CAUSES.map(c => `
+              <div class="px-3 py-2.5 rounded-xl border ${causeCounts[c.id] > 0 ? 'bg-amber-50 border-amber-300 text-amber-950' : 'bg-white border-slate-200 text-slate-400'}">
+                <div class="font-extrabold text-xs">${c.icon} ${causeCounts[c.id]} câu</div>
+                <div class="text-[11px] font-semibold mt-0.5">${c.de}</div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    window.exportProgressJSON = function() {
+      const payload = {
+        exportedAt: new Date().toISOString(),
+        studentName: state.studentName,
+        answers: state.answers,
+        flagged: state.flagged,
+        diagnoseAnswers: state.diagnoseAnswers,
+        errorCauses: state.errorCauses,
+        transcriptDone: state.transcriptDone,
+        sentences: state.sentences,
+        vocabScore: state.vocabScore,
+        savedAudioLinks: state.savedAudioLinks,
+        customTimestamps: state.customTimestamps
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `B1_Hoeren_MT1_${state.studentName.replace(/\s+/g, '_')}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('⬇️ Đã xuất file bài làm JSON!', 'success');
+    };
+
+    window.importProgressJSON = function(evt) {
+      const file = evt.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const data = JSON.parse(reader.result);
+          state = { ...state, ...data };
+          saveState();
+          renderAll();
+          showToast(`⬆️ Đã nhập bài làm của: ${state.studentName}`, 'success');
+        } catch (e) {
+          showToast('❌ File JSON không hợp lệ!', 'error');
+        }
+      };
+      reader.readAsText(file);
+    };
+
+    window.resetAllProgress = function() {
+      if (!confirm('Bạn có chắc muốn xóa toàn bộ đáp án và tiến độ trên trình duyệt này không?')) return;
+      localStorage.removeItem(STORAGE_KEY);
+      location.reload();
+    };
+
+    // =========================================================================
+    // 13. SETTINGS MODAL (AUDIO LINKS + LOCAL MP3 + GEMINI KEY)
+    // =========================================================================
+    window.openSettingsModal = function() {
+      const rows = document.getElementById('audio-settings-rows');
+      if (rows) {
+        rows.innerHTML = [1, 2, 3, 4].map(t => `
+          <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold text-indigo-950">Audio Teil ${t}</span>
+              <label class="px-2.5 py-1 rounded-lg bg-indigo-100 hover:bg-indigo-200 text-indigo-900 text-[11px] font-bold cursor-pointer">
+                📁 Chọn MP3 từ máy
+                <input type="file" accept="audio/*" onchange="loadLocalAudioFile(${t}, event)" class="hidden" />
+              </label>
+            </div>
+            <input id="audio-link-input-${t}" type="text" value="${escapeHtml(state.savedAudioLinks[t] || '')}" placeholder="Dán link Google Drive hoặc link .mp3 trực tiếp cho Teil ${t}..."
+              class="w-full px-3 py-1.5 rounded-xl border border-slate-300 text-xs focus:outline-none focus:border-indigo-600" />
+          </div>
+        `).join('');
+      }
+      const keyInp = document.getElementById('gemini-key-input');
+      if (keyInp) keyInp.value = state.geminiApiKey || '';
+      document.getElementById('settings-modal').classList.remove('hidden');
+    };
+
+    window.closeSettingsModal = function() {
+      document.getElementById('settings-modal').classList.add('hidden');
+    };
+
+    window.loadLocalAudioFile = function(teil, evt) {
+      const file = evt.target.files?.[0];
+      if (!file) return;
+      const objUrl = URL.createObjectURL(file);
+      state.audioSources[teil] = objUrl;
+      if (state.currentTeil === teil) syncAudioSourceForTeil(teil);
+      showToast(`🎧 Đã nạp file "${file.name}" cho Teil ${teil}!`, 'success');
+    };
+
+    window.saveSettingsModal = function() {
+      [1, 2, 3, 4].forEach(t => {
+        const inp = document.getElementById(`audio-link-input-${t}`);
+        if (inp) {
+          const val = inp.value.trim();
+          state.savedAudioLinks[t] = val;
+          if (val) {
+            state.audioSources[t] = resolvePlayableAudio(val).playUrl;
+          }
+        }
+      });
+      const keyInp = document.getElementById('gemini-key-input');
+      if (keyInp) state.geminiApiKey = keyInp.value.trim();
+
+      saveState();
+      syncAudioSourceForTeil(state.currentTeil);
+      closeSettingsModal();
+      showToast('💾 Đã lưu cài đặt Audio & AI!', 'success');
+    };
+
+    // =========================================================================
+    // 14. INIT
+    // =========================================================================
+    function renderAll() {
+      document.getElementById('student-name-input').value = state.studentName || 'Học viên';
+      setRole(state.role || 'student');
+      setAudioSpeed(state.audioSpeed || 1.0);
+      syncAudioSourceForTeil(state.currentTeil || 1);
+      updateHeaderBadges();
+      switchTab(state.currentTab || 'exam');
+      setExamViewMode(state.examViewMode || 'standard');
+      renderExamTab();
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      const audio = getAudioEl();
+      if (audio) {
+        audio.addEventListener('timeupdate', () => {
+          if (state.loopA !== null && state.loopB !== null && state.loopB > state.loopA) {
+            if (audio.currentTime >= state.loopB) {
+              audio.currentTime = state.loopA;
+            }
+          }
+        });
+      }
+      renderAll();
+    });
+  </script>
+</body>
+</html>
